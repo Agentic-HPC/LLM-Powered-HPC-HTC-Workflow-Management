@@ -16,32 +16,28 @@ export default function JobDetailPage() {
   const [restarting, setRestarting] = useState(false);
 
   const loadJob = useCallback(() => {
-    if (!jobId) return;
     jobsApi.get(jobId).then((r) => setJob(r.data));
   }, [jobId]);
 
   useEffect(() => {
     loadJob();
-    const interval = setInterval(() => {
-      setJob((prev) => {
-        if (prev && ["succeeded", "failed", "cancelled"].includes(prev.status)) {
-          return prev;
-        }
-        loadJob();
-        return prev;
-      });
-    }, 2000);
-    return () => clearInterval(interval);
   }, [loadJob]);
 
+  const isTerminal = job ? ["succeeded", "failed", "cancelled"].includes(job.status) : false;
+
+  useEffect(() => {
+    if (isTerminal) return;
+    const interval = setInterval(loadJob, 2000);
+    return () => clearInterval(interval);
+  }, [isTerminal, loadJob]);
+
   const handleRestart = async () => {
-    if (!job) return;
+    setRestarting(true);
     try {
-      setRestarting(true);
-      await jobsApi.restart(job.id);
+      await jobsApi.restart(jobId);
       loadJob();
-    } catch (err: any) {
-      alert("Failed to restart job: " + (err.response?.data?.detail || err.message));
+    } catch (err) {
+      console.error("Failed to restart job:", err);
     } finally {
       setRestarting(false);
     }
@@ -61,23 +57,29 @@ export default function JobDetailPage() {
   return (
     <AppLayout>
       <div className="flex items-center justify-between mb-1">
-        <div>
-          <h1 className="text-2xl font-semibold">Job #{job.id}</h1>
-          {job.prompt && (
-            <p className="text-sm text-gray-500 mt-0.5 italic">
-              &ldquo;{job.prompt}&rdquo;
-            </p>
-          )}
-        </div>
+        <h1 className="text-2xl font-semibold">Job #{job.id}</h1>
         <div className="flex items-center gap-3">
-          <StatusBadge status={job.status} />
           <button
             onClick={handleRestart}
             disabled={restarting}
-            className="text-xs px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-medium transition-colors disabled:opacity-50 shadow-sm"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg disabled:opacity-50 transition-colors shadow-sm"
           >
+            <svg
+              className={`w-3.5 h-3.5 ${restarting ? "animate-spin" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
             {restarting ? "Restarting..." : "Restart Job"}
           </button>
+          <StatusBadge status={job.status} />
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 mb-6">
@@ -85,6 +87,11 @@ export default function JobDetailPage() {
         <Tag>{job.processing_paradigm}</Tag>
         {job.node_name && <Tag>node: {job.node_name}</Tag>}
         <span className="text-sm text-gray-400">Progress: {job.progress}%</span>
+        {job.prompt && (
+          <span className="text-xs text-gray-600 bg-gray-50 border border-gray-100 px-2 py-1 rounded-md">
+            Prompt: &ldquo;{job.prompt}&rdquo;
+          </span>
+        )}
       </div>
 
       {job.error_message && (

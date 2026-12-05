@@ -1,0 +1,170 @@
+[
+  {
+    "member_name": "Mule Lavanya",
+    "registration_number": "23BQ1A42B1",
+    "project_role": "Team Lead & Workflow Architect",
+    "slurm_submission": {
+      "job_id": 1001,
+      "job_name": "lavanya_weather_mpi",
+      "partition": "mpi",
+      "nodes": 2,
+      "status": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:00:05",
+      "raw_script": "#!/bin/bash\n#SBATCH --job-name=lavanya_weather_mpi\n#SBATCH --partition=mpi\n#SBATCH --nodes=2\n#SBATCH --ntasks=8\n#SBATCH --cpus-per-task=2\n#SBATCH --time=02:00:00\n#SBATCH --mem=16G\n#SBATCH --output=%x_%j.out\n#SBATCH --error=%x_%j.err\n\n# Environment setup\nmodule load openmpi/4.1\nmodule load python/3.11\n\n# Job execution commands\necho 'Running MPI Weather Resampling for Lavanya'\nmpirun -np 8 python3 -c 'print(\"MPI Rank computation finished on weather dataset\")'"
+    },
+    "htcondor_submission": {
+      "cluster_id": 501,
+      "jobs_queued": 12,
+      "status": "COMPLETED",
+      "executable": "/usr/bin/python3",
+      "raw_submit": "universe = vanilla\nexecutable = /usr/bin/python3\narguments = calc_temp_anomaly.py --chunk $(Process) --data weather.csv\noutput = task_$(Process).out\nerror = task_$(Process).err\nlog = task_$(Cluster).log\nrequest_cpus = 1\nrequest_memory = 2048MB\nrequest_disk = 1024MB\nshould_transfer_files = YES\nwhen_to_transfer_output = ON_EXIT\nqueue 12\n"
+    },
+    "theoretical_metrics": {
+      "amdahl_speedup": 4.3478,
+      "max_amdahl_speedup": 8.3333,
+      "queue_wait_sec": 0.5
+    },
+    "timestamp": "2026-11-06T03:14:06.087827"
+  },
+  {
+    "member_name": "Kodavali Reshma",
+    "registration_number": "23BQ1A4281",
+    "project_role": "Data Systems Engineer",
+    "slurm_submission": {
+      "job_id": 1002,
+      "job_name": "reshma_salary_stats",
+      "partition": "standard",
+      "nodes": 1,
+      "status": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:00:02",
+      "raw_script": "#!/bin/bash\n#SBATCH --job-name=reshma_salary_stats\n#SBATCH --partition=standard\n#SBATCH --nodes=1\n#SBATCH --ntasks=4\n#SBATCH --cpus-per-task=2\n#SBATCH --time=00:45:00\n#SBATCH --mem=8G\n#SBATCH --output=%x_%j.out\n#SBATCH --error=%x_%j.err\n\n# Environment setup\n\n# Job execution commands\necho 'Running Department Salary Aggregation for Reshma'\npython3 -c 'print(\"Computed department salary quartiles successfully\")'"
+    },
+    "htcondor_submission": {
+      "cluster_id": 502,
+      "jobs_queued": 10,
+      "status": "COMPLETED",
+      "executable": "/usr/bin/python3",
+      "raw_submit": "universe = vanilla\nexecutable = /usr/bin/python3\narguments = employee_slice_eval.py --dept $(Process) --data employees.csv\noutput = task_$(Process).out\nerror = task_$(Process).err\nlog = task_$(Cluster).log\nrequest_cpus = 1\nrequest_memory = 1024MB\nrequest_disk = 1024MB\nshould_transfer_files = YES\nwhen_to_transfer_output = ON_EXIT\nqueue 10\n"
+    },
+    "theoretical_metrics": {
+      "amdahl_speedup": 2.9412,
+      "max_amdahl_speedup": 8.3333,
+      "queue_wait_sec": 0.5
+    },
+    "timestamp": "2026-11-06T03:14:06.087900"
+  },
+  {
+    "member_name": "Mannam Karthik",
+    "registration_number": "23BQ1A42A1",
+    "project_role": "Scheduler & Cluster Engineer",
+    "slurm_submission": {
+      "job_id": 1003,
+      "job_name": "karthik_climate_grid",
+      "partition": "gpu",
+      "nodes": 1,
+      "status": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:00:02",
+      "raw_script": "#!/bin/bash\n#SBATCH --job-name=karthik_climate_grid\n#SBATCH --partition=gpu\n#SBATCH --nodes=1\n#SBATCH --ntasks=4\n#SBATCH --cpus-per-task=4\n#SBATCH --time=01:30:00\n#SBATCH --mem=32G\n#SBATCH --output=%x_%j.out\n#SBATCH --error=%x_%j.err\n\n# Environment setup\nmodule load cuda/12.2\n\n# Job execution commands\necho 'Running GPU Climate Acceleration for Karthik'\npython3 -c 'print(\"GPU CUDA Kernels loaded for grid interpolation\")'"
+    },
+    "htcondor_submission": {
+      "cluster_id": 503,
+      "jobs_queued": 20,
+      "status": "COMPLETED",
+      "executable": "/bin/bash",
+      "raw_submit": "universe = vanilla\nexecutable = /bin/bash\narguments = run_grid_param_sweep.sh $(Process)\noutput = task_$(Process).out\nerror = task_$(Process).err\nlog = task_$(Cluster).log\nrequest_cpus = 1\nrequest_memory = 2048MB\nrequest_disk = 1024MB\nshould_transfer_files = YES\nwhen_to_transfer_output = ON_EXIT\nqueue 20\n"
+    },
+    "theoretical_metrics": {
+      "amdahl_speedup": 2.9412,
+      "max_amdahl_speedup": 8.3333,
+      "queue_wait_sec": 0.5
+    },
+    "timestamp": "2026-11-06T03:14:06.087965"
+  },
+  {
+    "member_name": "Neelam Raja Ratnam",
+    "registration_number": "23BQ1A42C7",
+    "project_role": "Big Data & Spark Engineer",
+    "slurm_submission": {
+      "job_id": 1004,
+      "job_name": "ratnam_spark_rdd",
+      "partition": "standard",
+      "nodes": 2,
+      "status": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:00:05",
+      "raw_script": "#!/bin/bash\n#SBATCH --job-name=ratnam_spark_rdd\n#SBATCH --partition=standard\n#SBATCH --nodes=2\n#SBATCH --ntasks=4\n#SBATCH --cpus-per-task=2\n#SBATCH --time=01:00:00\n#SBATCH --mem=16G\n#SBATCH --output=%x_%j.out\n#SBATCH --error=%x_%j.err\n\n# Environment setup\nmodule load spark/3.5\n\n# Job execution commands\necho 'Running Spark MapPartitions Pipeline for Raja Ratnam'\nspark-submit --master local[4] app/agents/spark_agent.py"
+    },
+    "htcondor_submission": {
+      "cluster_id": 504,
+      "jobs_queued": 8,
+      "status": "COMPLETED",
+      "executable": "/usr/bin/python3",
+      "raw_submit": "universe = vanilla\nexecutable = /usr/bin/python3\narguments = spark_partition_worker.py --worker_id $(Process)\noutput = task_$(Process).out\nerror = task_$(Process).err\nlog = task_$(Cluster).log\nrequest_cpus = 1\nrequest_memory = 4096MB\nrequest_disk = 1024MB\nshould_transfer_files = YES\nwhen_to_transfer_output = ON_EXIT\nqueue 8\n"
+    },
+    "theoretical_metrics": {
+      "amdahl_speedup": 4.3478,
+      "max_amdahl_speedup": 8.3333,
+      "queue_wait_sec": 0.5
+    },
+    "timestamp": "2026-11-06T03:14:06.087999"
+  },
+  {
+    "member_name": "Kakumanu Karthik Sai",
+    "registration_number": "23BQ1A4271",
+    "project_role": "Agent Architecture Engineer",
+    "slurm_submission": {
+      "job_id": 1005,
+      "job_name": "karthiksai_react_loop",
+      "partition": "standard",
+      "nodes": 1,
+      "status": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:00:02",
+      "raw_script": "#!/bin/bash\n#SBATCH --job-name=karthiksai_react_loop\n#SBATCH --partition=standard\n#SBATCH --nodes=1\n#SBATCH --ntasks=2\n#SBATCH --cpus-per-task=2\n#SBATCH --time=00:30:00\n#SBATCH --mem=8G\n#SBATCH --output=%x_%j.out\n#SBATCH --error=%x_%j.err\n\n# Environment setup\n\n# Job execution commands\necho 'Running ReAct Loop Supervisor for Karthik Sai'\npython3 -c 'print(\"ReAct Agent trace verified: 5 iterations, 0 errors\")'"
+    },
+    "htcondor_submission": {
+      "cluster_id": 505,
+      "jobs_queued": 15,
+      "status": "COMPLETED",
+      "executable": "/usr/bin/python3",
+      "raw_submit": "universe = vanilla\nexecutable = /usr/bin/python3\narguments = agent_inference_sweep.py --temperature 0.2 --seed $(Process)\noutput = task_$(Process).out\nerror = task_$(Process).err\nlog = task_$(Cluster).log\nrequest_cpus = 1\nrequest_memory = 1024MB\nrequest_disk = 1024MB\nshould_transfer_files = YES\nwhen_to_transfer_output = ON_EXIT\nqueue 15\n"
+    },
+    "theoretical_metrics": {
+      "amdahl_speedup": 2.9412,
+      "max_amdahl_speedup": 8.3333,
+      "queue_wait_sec": 0.5
+    },
+    "timestamp": "2026-11-06T03:14:06.088031"
+  },
+  {
+    "member_name": "Kolla Yogendra",
+    "registration_number": "23BQ1A4286",
+    "project_role": "Security & Benchmarking Engineer",
+    "slurm_submission": {
+      "job_id": 1006,
+      "job_name": "yogendra_guardrails",
+      "partition": "highmem",
+      "nodes": 1,
+      "status": "COMPLETED",
+      "exit_code": "0:0",
+      "elapsed": "00:00:02",
+      "raw_script": "#!/bin/bash\n#SBATCH --job-name=yogendra_guardrails\n#SBATCH --partition=highmem\n#SBATCH --nodes=1\n#SBATCH --ntasks=4\n#SBATCH --cpus-per-task=2\n#SBATCH --time=01:15:00\n#SBATCH --mem=32G\n#SBATCH --output=%x_%j.out\n#SBATCH --error=%x_%j.err\n\n# Environment setup\n\n# Job execution commands\necho 'Running Safety Audit Benchmark for Yogendra'\npython3 -c 'print(\"Safety Guardrails verified: 0 prohibited commands escaped\")'"
+    },
+    "htcondor_submission": {
+      "cluster_id": 506,
+      "jobs_queued": 10,
+      "status": "COMPLETED",
+      "executable": "/bin/bash",
+      "raw_submit": "universe = vanilla\nexecutable = /bin/bash\narguments = condor_security_scan.sh $(Process)\noutput = task_$(Process).out\nerror = task_$(Process).err\nlog = task_$(Cluster).log\nrequest_cpus = 1\nrequest_memory = 2048MB\nrequest_disk = 1024MB\nshould_transfer_files = YES\nwhen_to_transfer_output = ON_EXIT\nqueue 10\n"
+    },
+    "theoretical_metrics": {
+      "amdahl_speedup": 2.9412,
+      "max_amdahl_speedup": 8.3333,
+      "queue_wait_sec": 0.5
+    },
+    "timestamp": "2026-11-06T03:14:06.088060"
+  }
+]

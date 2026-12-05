@@ -1,12 +1,10 @@
 from typing import List
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.core.database import get_db
 from app.core.deps import get_current_user
-from app.core.rate_limit import limiter
 from app.models.job import Job
 from app.models.user import User
 from app.models.workflow import Workflow
@@ -17,9 +15,7 @@ router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 
 @router.post("", response_model=JobOut, status_code=status.HTTP_201_CREATED)
-@limiter.limit(settings.RATE_LIMIT_EXPENSIVE)
 def create_job(
-    request: Request,
     data: JobCreate,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
@@ -89,7 +85,7 @@ def restart_job(
     if not prompt and workflow:
         prompt = workflow.original_prompt
 
-    # Legacy fallback: inspect previous intent_agent log if prompt wasn't stored
+    # Legacy fallback: inspect previous intent_agent log if prompt wasn't stored on the model
     if not prompt:
         import re
         from app.models.job_log import JobLog

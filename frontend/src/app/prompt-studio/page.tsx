@@ -24,7 +24,7 @@ export default function PromptStudioPage() {
     } catch (err: any) {
       setError(
         err?.response?.data?.detail ||
-        "Could not reach the configured LLM provider. Check the provider configuration and API key."
+          "Could not reach the LLM. Make sure Ollama is running (`ollama serve`) and the model is pulled."
       );
     } finally {
       setLoading(false);
@@ -57,7 +57,7 @@ export default function PromptStudioPage() {
     <AppLayout>
       <h1 className="text-2xl font-semibold mb-1">Prompt Studio</h1>
       <p className="text-gray-500 mb-6">
-        Describe what you want in plain language. The IntentAgent and PlanningAgent will turn it
+        Describe what you want in plain language. The IntentAgent and PlanningAgent (running on Ollama) will turn it
         into an executable plan.
       </p>
 
@@ -163,8 +163,9 @@ function ToggleButton({ active, onClick, label }: { active: boolean; onClick: ()
   return (
     <button
       onClick={onClick}
-      className={`flex-1 px-3 py-2 font-medium transition-colors ${active ? "bg-brand-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"
-        }`}
+      className={`flex-1 px-3 py-2 font-medium transition-colors ${
+        active ? "bg-brand-600 text-white" : "bg-white text-gray-600 hover:bg-gray-50"
+      }`}
     >
       {label}
     </button>

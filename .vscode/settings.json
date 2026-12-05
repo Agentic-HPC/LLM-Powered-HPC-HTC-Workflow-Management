@@ -16,7 +16,9 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
 
-  "tailwindCSS.experimental.classRegex": [["clsx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"]],
+  "tailwindCSS.experimental.classRegex": [
+    ["clsx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"]
+  ],
 
   "files.exclude": {
     "**/__pycache__": true,
@@ -26,5 +28,7 @@
   },
 
   "docker.dockerComposeBuild": true,
-  "docker.dockerComposeDetached": true
+  "docker.dockerComposeDetached": true,
+  "containers.composeBuild": true,
+  "containers.composeDetached": true
 }

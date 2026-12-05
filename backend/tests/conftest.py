@@ -53,7 +53,7 @@ def auth_headers(client):
 
 @pytest.fixture
 def mock_llm(monkeypatch):
-    """Replace llm_service calls so tests don't need a real LLM provider."""
+    """Replace llm_service calls so tests don't need a real Ollama server."""
     from app.services import llm_service as llm_module
 
     async def fake_generate_json(prompt, system=None):

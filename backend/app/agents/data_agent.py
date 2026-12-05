@@ -40,16 +40,10 @@ class DataAgent(BaseAgent):
         context["dataset_name"] = dataset_name
 
         paradigm = context.get("processing_paradigm", "pandas")
-        if paradigm == "mapreduce":
-            # Real multiprocessing MapReduceAgent partitions the pandas
-            # DataFrame itself and ships each chunk to a worker process.
+        if paradigm in ("mapreduce", "spark"):
             n_partitions = step_params.get("n_partitions", 4)
             partitions = partition_dataframe(df, n_partitions=n_partitions)
-            self.log(f"Partitioned dataset into {len(partitions)} chunks for real multiprocess MapReduce")
+            self.log(f"Partitioned dataset into {len(partitions)} chunks for {paradigm} simulation")
             context["partitions"] = partitions
-        elif paradigm == "spark":
-            # SparkAgent converts the whole DataFrame into a real Spark
-            # DataFrame and lets Spark's own scheduler partition it.
-            self.log("Handing full DataFrame to real Spark engine (Spark manages its own partitioning)")
 
         return context

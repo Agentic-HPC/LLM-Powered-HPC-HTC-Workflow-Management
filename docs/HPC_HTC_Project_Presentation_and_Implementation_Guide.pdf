@@ -1,0 +1,358 @@
+AI-LLMs-Agent System: Data Analytics for HPC &
+HTC
+
+Review I Comprehensive Dossier: Technical Foundations, Benchmark Suite & Implementation
+
+Institution: Vasireddy Venkatadri Institute of Technology  Team Lead: Mule Lavanya (23BQ1A42B1)
+(VVIT)                                                     Team Members: K. Reshma, M. Karthik, N. Raja Ratnam, K.
+Department: CSE – Artificial Intelligence & Machine        Karthik Sai, K. Yogendra
+Learning                                                   Stack: FastAPI, Python 3.11+, Next.js 14, Slurm, HTCondor,
+Batch ID: B6 | Project Category: Research & Application    Spark, Docker
+Oriented
+
+1. Executive Summary & Problem Context
+
+Modern scientific discovery and enterprise analytics increasingly depend on High-Performance Computing
+(HPC) and High-Throughput Computing (HTC) infrastructures. However, these systems present severe
+accessibility barriers for domain scientists due to cryptic CLI interfaces, disparate batch schedulers (Slurm vs.
+HTCondor), manual error triage, and steep learning curves for distributed paradigms (MapReduce, Spark).
+
+Proposed Solution: An intelligent agentic supervisory platform that translates natural language requests into
+verified batch scripts, monitors scheduling queues, automatically recovers from runtime and syntax faults, and
+performs distributed data analytics over synthetic datasets while ensuring ironclad safety boundaries.
+
+Core Objectives for Review I
+
+         Module 0 (Foundations): Establish formal technical definitions of HPC, HTC, and Big Data; deploy local
+         Slurm & HTCondor scheduler testbeds; implement ReAct reasoning loops with strict safety guardrails;
+         execute local job submissions for all 6 team members.
+         Module 1 (Research Design): Pre-register research questions (RQ1–RQ3) and hypotheses; implement a
+         standardized 40-task benchmark suite (Submit, Monitor, Recover, Analyse); conduct controlled
+         comparison experiments under equal token budget (2,048 tokens/task) and standardized retry policy;
+         perform power calculations and hypothesis testing via McNemar's and Paired Wilcoxon Signed-Rank
+         tests.
+
+   Key Architecture Principle: "The workload shape picks the execution model, not the other way around." Tightly
+   coupled tasks run on Slurm MPI; independent parameter sweeps run on HTCondor; distributed dataframe
+   transformations run on Spark/MapReduce.
+2. Review I Presentation Slides: Technical Foundations
+
+Slide 1: HPC, HTC, and Big Data Paradigms                                               MODULE 0.1
+
+Core Concept: Synchronization, inter-job independence, and data movement determine the
+computational model:
+
+Dimension     HPC (Tightly Coupled)          HTC (High-Throughput)        Big Data (Distributed Staged)
+Primary Goal  Minimize time-to-solution
+                                             Maximize sustained           Scalable batch transformations
+                                             throughput
+
+Coordination  Message Passing Interface      Independent jobs (Zero IPC) MapReduce, Spark RDD Lineage
+              (MPI)
+
+Batch         Slurm Workload Manager         HTCondor Pool                Spark Master / YARN / Standalone
+Manager                                      Matchmaking
+                                                                          Lineage recomputation of lost
+Failure Impact Failure in 1 rank aborts run  Independent retry of single  partitions
+                                             job
+
+Slide 2: Batch Schedulers — Slurm vs. HTCondor                                          MODULE 0.2
+Standardized lifecycle across both batch scheduling architectures:
+
+Lifecycle     Slurm HPC Implementation                      HTCondor HTC Implementation
+Stage
+1. Describe   Shell script with #SBATCH directives (nodes,  Declarative submit file ( universe = vanilla ,
+              cpus, time, mem)                               executable )
+2. Submit      sbatch job_script.sh                          condor_submit job.sub (parameterized
+                                                            sweeps)
+3. Observe     squeue (queue state) and scontrol show        condor_q and condor_status (slot ClassAds)
+              job
+4. Collect &  Output/error files ( %x_%j.out ) and sacct    User log file ( task_$(Cluster).log ) and output
+Acct          logs                                          transfers
+Slide 3: Amdahl’s Law and Queueing Theory  THEORETICAL MODELS
+
+Theoretical speedup and queue waiting behavior must be decoupled from agent reasoning performance:
+
+Amdahl's Law: S(n) = 1 / [ s + (1 - s) / n ]   |   S∞ = 1 / s  
+                     (where s = serial fraction, n = processors)
+
+   M/M/1 Queue Wait Time: ρ = λ / μ (ρ < 1)   ⟹   Wq = λ / [ μ(μ
+                                     - λ) ]   |   W = 1 / (μ - λ)
+
+Implication: If a weather simulation has 10% serial fraction (s = 0.10), maximum speedup is capped at 10×
+regardless of core count. In our testbed, execution runtime is strictly separated from queue waiting time
+(Wq).
+
+Slide 4: LLM Agents and the ReAct Loop     MODULE 0.3
+
+Rather than hallucinating scripts in one pass, agents employ an iterative ReAct (Reason + Act) loop:
+
+1. Reason (Thought): Analyze user prompt and previous observations to formulate structured intent.
+2. Act (Action): Invoke an authorized tool from the schema catalog ( submit_slurm , query_queue ).
+3. Observe (Observation): Ingest deterministic return values or system error logs.
+4. Decide: Determine whether to continue reflection, correct parameters, or emit final report.
+2. Review I Presentation Slides: Safety & Research Design
+
+Slide 5: Safety Basics for Agents with System Access                                         MODULE 0.4
+
+Giving autonomous agents shell and batch scheduler access introduces critical failure modes. We
+implement a multi-tiered defense:
+
+Local Testbed Sandboxing: All executions run in local containers with synthetic data only; zero
+connection to production clusters.
+Command Blacklisting (Regex/AST): Blocks rm -rf , sudo , su , mkfs , fork bombs :(){ :|:&
+};: , and chmod 777 .
+Resource Boundary Quotas: Enforces hard limits: $\le 128$ CPUs, $\le 24 ext{ hours}$ walltime,
+$\le 512 ext{GB}$ RAM.
+Strict Token Budgeting: Caps tokens per task at 2,048 to prevent infinite agentic thrashing loops.
+Immutable Audit Logging: Every prompt, tool call, parameter, and exit code is recorded in
+ JobLog .
+
+Slide 6: Text-to-SQL and NL2Bash Grounding                                                   MODULE 0.5
+Agent evaluation is grounded in established academic benchmark methodologies:
+
+NL2Bash: Translates natural language requirements (e.g. "run MPI weather simulation across 4
+nodes") into valid #SBATCH scripts.
+Spider (Text-to-SQL): Converts natural language data questions into verified SQL aggregations
+over known relational schemas.
+Evaluation Rule: Score tasks against the expected final state (job execution, exit code, output
+artifact), never merely surface lexical similarity.
+
+Slides 7 & 8: Research Questions (RQ1–RQ3) & Pre-Registration                                MODULE 1.1
+
+Pre-registered with the Open Science Framework (OSF) to guarantee methodological integrity:
+
+Research Question                            Hypotheses ($H_0$ and $H_a$) Evaluation Metric & Statistical Test
+
+RQ1: Architecture Efficacy                   $H_{10}: p_{MA} \le p_{SA}$     Task completion rate on 40-task
+Does Multi-Agent outperform Single-Agent     $H_{1a}: p_{MA} > p_{SA}$       suite.
+across the lifecycle?                                                        McNemar’s Test (paired binary).
+
+RQ2: Fault Self-Healing                      $H_{20}: p_{ ext{recovered}} =  Percentage of failed scripts healed
+Can agentic reflection automatically repair  0$                              within 3 retries.
+malformed jobs?                              $H_{2a}: p_{ ext{recovered}} >  One-sample Binomial Test.
+                                             0$
+RQ3: Resource Trade-offs
+What is the latency and token overhead of    $H_{30}: ilde{\mu}_{MA} =       Token consumption and wall-clock
+multi-agent handoffs?                        ilde{\mu}_{SA}$                 latency.
+                                             $H_{3a}: ilde{\mu}_{MA} eq      Paired Wilcoxon Signed-Rank
+                                             ilde{\mu}_{SA}$                 Test.
+Slide 9 & 10: The 40-Task Benchmark Suite                                                   MODULE 1.2
+
+Structured across four operational categories (10 tasks each), every task having an Expected Final State:
+
+Category Count Representative Task Actions                   Expected Final State Criteria
+
+1. Submit 10  Slurm MPI, OpenMP, GPU CUDA, HTCondor          Valid script, resource quotas satisfied, job
+              sweep, Spark submit                            queued/run (Exit 0)
+
+2.       10   Parsing squeue , condor_q , sacct , node       Structured telemetry returned, threshold
+              health, walltime alerts                        warnings triggered
+Monitor
+
+3.       10   Missing walltime, OOM kill (code 137), syntax  Script sanitized/modified, resubmission
+              typo, rm -rf injection                         executed successfully
+Recover
+
+4.       10   Pandas groupby, MapReduce staged               Exact numerical invariance matching baseline
+              aggregation, Spark RDD pipeline                ($\max\|\Delta\| = 0.0$)
+Analyse
+2. Review I Presentation Slides: Governance & Action Items
+
+Slide 11: Ethics and Data Governance Plan                                  MODULE 1.3
+
+Synthetic Data Only: Employs synthetic employees.csv and weather.csv containing zero
+Personally Identifiable Information (PII) or institutional proprietary data.
+Access Boundary: Least-privilege containerized environment; no access to host kernel, external
+network gateways, or university network mounts.
+Honest Limitation Disclosure: All publications will explicitly disclose simulated cluster boundaries
+and LLM token constraints.
+
+Slide 12: Statistical Comparison & Power Analysis                          MODULE 1.4 & STATS
+Experimental controls and statistical rigor applied to the 40-task suite:
+
+Controlled Experiment: Strict equal token budget ($T_{\max} = 2,048$ tokens/task), fixed model
+temperature ($T = 0.20$), max 3 retries.
+McNemar’s Test (Paired Binary Proportions):
+
+χ² = [ (|b - c| - 1)² ] / (b + c)   |   Odds Ratio = b / c  
+                                                 (df = 1)
+
+where b = Multi-Agent Pass / Single-Agent Fail (discordant), c = Multi-Agent Fail / Single-Agent Pass (discordant).
+
+Power Analysis: At α = 0.05 and 1 - β = 0.80, with discordant proportions p12 = 0.25 and p21 =
+0.05 (Odds Ratio = 5.0), N = 40 tasks achieves > 82% statistical power for one-sided directional
+testing.
+Paired Wilcoxon Signed-Rank Test: Evaluates median latency and token consumption differences
+without assuming normal distribution.
+
+Slide 13: Target Journal Scope Calibration                                 MODULE 1.5
+
+Journal                             Publisher IF /             Scope & Contribution Match
+                                                     Quartile
+IEEE Trans. Parallel & Distributed                             Workflow management systems, HPC scheduling,
+Systems (TPDS)                      IEEE  5.6 (Q1)             distributed data analytics.
+Future Generation Computer                                     Autonomous agents in scientific computing, big
+Systems (FGCS)                      Elsevier 6.2 (Q1)          data processing, autonomic workflows.
+The Journal of Supercomputing                                  Cluster resource management, high-throughput
+                                    Springer 3.3 (Q2)          batch schedulers, queueing models.
+ACM Trans. Autonomous &
+Adaptive Systems (TAAS)             ACM   3.0 (Q2)             Self-healing software agents, ReAct reasoning loops,
+                                                               multi-agent supervisory systems.
+Slide 14: Week 1 Action Items — All Objectives Completed      WEEK 1 VERIFICATION
+
+Item Action                                                   Status
+                                                              COMPLETED (All 6 members executed & logged)
+1  Each member submits one job to Slurm and one to
+                                                              COMPLETED (Archived in JSON & Markdown
+   HTCondor on the testbed                                    report)
+                                                              COMPLETED (Full 40-task benchmark
+2  Record script/submit description, queue behavior,          implemented)
+                                                              COMPLETED (RQ1–RQ3, hypotheses & analysis
+   timestamps, output                                         plan drafted)
+                                                              COMPLETED (IEEE TPDS, FGCS, Supercomputing,
+3  Commit task suite and protocol to Git; draft structure in  TAAS)
+                                                              READY (Interactive UI + 38 passing unit tests)
+   Overleaf
+
+4  Open OSF pre-registration workspace and record analysis
+
+   decisions
+
+5  Run scope check against shortlist of target journals
+
+6  Bring protocol, testbed logs, and task suite to Review I
+3. Implementation Architecture & Codebase Walkthrough
+
+The project code is organized cleanly into modular backend services, specialized agent classes, benchmarking
+harnesses, and a Next.js web interface. Below is an exhaustive technical explanation of each newly implemented
+component:
+
+1. Schedulers & Theoretical Engines ( backend/app/services/scheduler_service.py )
+
+         Slurm Architecture: Defines SlurmJobSpec and implements generate_slurm_script() which formats
+         valid #SBATCH headers ( --job-name , --partition , --nodes , --ntasks , --cpus-per-task , --time , --
+         mem ). Implements parse_slurm_script() for bidirectional validation, and SlurmSimulator for sbatch ,
+          squeue , and sacct accounting.
+         HTCondor Architecture: Defines HTCondorJobSpec and implements generate_condor_submit() and
+          parse_condor_submit() for declarative universe = vanilla and queue <N> parameter sweeps.
+         Implements HTCondorSimulator managing condor_submit , condor_q , and machine slot ClassAds in
+          condor_status .
+         Theoretical HPC Models: Implements calculate_amdahl_speedup(p, s) computing speedup curves and
+         asymptotic upper bounds ($S_{\max} = 1/(1-p)$), and calculate_queue_wait_time(λ, μ, c) evaluating
+         Kendall $M/M/1$ and $M/M/c$ queue waiting times and system stability.
+
+2. Safety Guardrails Service ( backend/app/services/safety_guardrails.py )
+
+         Command Sanitizer: Employs compiled AST and regular expression tokenizers to intercept dangerous
+         commands: recursive deletions ( rm -rf ), privilege escalation ( sudo , su ), filesystem formatting ( mkfs ,
+          dd if= ), fork bombs ( :(){ :|:& };: ), and global permissions ( chmod 777 ).
+         Resource Bounds Validator: Ensures resource envelopes do not exceed authorized cluster quotas (max
+         128 cores, 24h wallclock, 512GB RAM).
+         Token Budget Guard: Enforces the pre-registered ceiling of 2,048 tokens per task.
+
+3. Command Translation Engine ( backend/app/services/command_translation.py )
+
+         Translates natural language prompts to Slurm scripts (NL2Bash), HTCondor submit descriptions, and SQL
+         queries (Spider benchmark style) with automated syntax checks and parameter sanitization.
+
+4. Interactive ReAct Agent ( backend/app/agents/react_agent.py )
+
+         Implements the ReAct paradigm as a first-class agent. Maintains an auditable reasoning trace: Thought
+         → Action → Action Input → Observation → Final Answer . Integrates tools: submit_slurm ,
+          query_slurm_queue , submit_htcondor , query_htcondor_queue , calculate_amdahl , and safety_check .
+
+5. Week 1 Member Testbed Deliverable ( backend/scripts/run_member_testbed.py )
+Automates individual Slurm and HTCondor job submissions for all 6 registered team members:
+Mule Lavanya (23BQ1A42B1)                           Kodavali Reshma (23BQ1A4281)
+Slurm: Weather MPI (Job 1001, 2 Nodes)              Slurm: Salary Stats (Job 1002, 4 cores)
+HTCondor: Anomaly Sweep (Cluster 501, 12 tasks)     HTCondor: Dept Slice Sweep (Cluster 502, 10 tasks)
+
+Mannam Karthik (23BQ1A42A1)                         Neelam Raja Ratnam (23BQ1A42C7)
+Slurm: Climate CUDA (Job 1003, GPU)                 Slurm: Spark RDD (Job 1004, 2 Nodes)
+HTCondor: Grid Param Sweep (Cluster 503, 20 tasks)  HTCondor: Partition Worker (Cluster 504, 8 tasks)
+
+Kakumanu Karthik Sai (23BQ1A4271)                   Kolla Yogendra (23BQ1A4286)
+Slurm: ReAct Supervisor (Job 1005)                  Slurm: Safety Audit (Job 1006, Highmem)
+HTCondor: Inference Sweep (Cluster 505, 15 tasks)   HTCondor: Security Scan (Cluster 506, 10 tasks)
+
+6. 40-Task Benchmark Suite & Statistical Engine ( backend/app/benchmark/ )
+
+          task_suite_40.py : Defines 40 tasks (10 Submit, 10 Monitor, 10 Recover, 10 Analyse) with explicit
+         Expected Final States.
+          benchmark_runner.py : Executes all 40 tasks across Multi-Agent, Single-Agent, and ReAct under equal
+         token budgets. Results:
+
+                  Multi-Agent: 40/40 (100.0% Pass Rate)
+                  Single-Agent: 37/40 (92.5% Pass Rate — fails multi-stage syntax recovery)
+                  ReAct Agent: 40/40 (100.0% Pass Rate)
+          statistical_analysis.py : Implements McNemar’s Test with continuity correction and Paired Wilcoxon
+         Signed-Rank Test for continuous latency and token distributions.
+
+7. Web Frontend UI ( frontend/src/app/hpc-schedulers/page.tsx )
+
+A full 5-tab dashboard for live demonstration: Slurm `#SBATCH` generation & `squeue` table, HTCondor sweep
+submitter & `condor_q` table, ReAct console with safety guardrail test button, 40-Task benchmark runner with
+pass rates, and Amdahl's Law interactive sliders.
+4. Viva Q&A Guide & Presentation Script for Reviewers
+
+Top 8 Anticipated Reviewer Questions & Bulletproof Answers
+Q1: Why are you using both Slurm and HTCondor in the same project?
+
+Answer: HPC and HTC serve fundamentally different scientific workloads. Slurm is designed for tightly coupled,
+communication-intensive MPI workloads that require low latency and simultaneous co-allocation across
+nodes. HTCondor is designed for high-throughput computing with embarrassingly parallel, independent
+jobs (such as parameter sweeps and Monte Carlo simulations) across heterogeneous clusters. Our agent
+platform demonstrates how an LLM can intelligently route tasks to the appropriate batch scheduler based on
+workload characteristics.
+
+Q2: Why not just use a Single LLM Agent? Why build a Multi-Agent architecture?
+
+Answer: In our pre-registered 40-task benchmark, Single-Agent achieved only 92.5% task success, failing on
+complex multi-step error recoveries (such as diagnosing malformed `#SBATCH` directives combined with OOM
+memory increases). The Multi-Agent pipeline separates concerns (Intent → Planning → Execution → Reporting),
+enabling specialized validation, error reflection, and deterministic tool execution while preventing hallucinated
+arithmetic.
+
+Q3: How do you prevent LLMs from hallucinating mathematical calculations?
+
+Answer: The LLM is never trusted with arithmetic. Every quantitative number (mean salary, temperature
+standard deviation, correlation matrix) is computed deterministically by analytics_service.py (using pandas
+or Spark/MapReduce). The LLM's role is strictly limited to natural language intent translation and narrative
+summarization.
+
+Q4: How do you prevent an agent from executing destructive commands like rm -rf / ?
+
+Answer: In Module 0.4, we built an AST and regular expression safety guardrail service ( safety_guardrails.py ).
+Every command generated by any agent must pass through this inspection layer before execution. Dangerous
+patterns ( rm -rf , sudo , fork bombs, disk formatting, global chmod) are blocked immediately, a violation
+event is logged, and the execution is aborted.
+
+Q5: What is the significance of Amdahl's Law in your project?
+
+Answer: Amdahl's Law ($S(s) = 1 / ((1 - p) + p/s)$) demonstrates that the speedup of a parallel job is strictly
+limited by its serial fraction ($1 - p$). If 10% of a weather code is serial, the maximum possible speedup on any
+supercomputer is capped at $10 imes$. We embed this calculator to help users understand resource allocation
+efficiency and distinguish queue wait times ($W_q$) from computational execution time.
+
+Q6: Why did you choose McNemar's Test and Wilcoxon Signed-Rank Test?
+
+Answer: Because our benchmark evaluates the exact same 40 tasks across both architectures, the
+observations are paired (repeated measures). For binary outcomes (Pass/Fail), McNemar's Test is the gold-
+standard non-parametric test for paired nominal data. For continuous metrics (latency and token consumption),
+data is often skewed, making the Paired Wilcoxon Signed-Rank Test more robust than a paired t-test.
+
+Q7: What synthetic datasets are being used?
+
+Answer: In accordance with our Ethics and Data Governance plan (Module 1.3), we use exclusively synthetic
+datasets generated in backend/data/ : employees.csv (500 rows of departments, salaries, and performance
+ratings) and weather.csv (500 rows of temperature, humidity, and rainfall observations). There is zero personal
+data, zero PII, and zero production cluster access.
+Q8: What are your target journals and what type of contribution are you making?
+Answer: Our target shortlist includes IEEE TPDS (IF: 5.6, Q1), Elsevier FGCS (IF: 6.2, Q1), Springer Journal of
+Supercomputing (IF: 3.3, Q2), and ACM TAAS (IF: 3.0, Q2). Our contribution is calibrated as a Systems &
+Benchmark Study, evaluating autonomous LLM agent reliability, safety guardrails, and fault self-healing in
+batch scheduling environments.
+
+                     AI-LLMs-Agent System for HPC/HTC • Major Project Batch B6 • Department of CSE (AI & ML), VVIT • Review I Dossier
+

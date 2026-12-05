@@ -25,30 +25,44 @@ def get_db():
         db.close()
 
 
+def ensure_schema_migrations():
+    """Ensure existing tables have any recently added columns (e.g. jobs.prompt in SQLite)."""
+    import re
+    from sqlalchemy import inspect, text
+    inspector = inspect(engine)
+    if "jobs" in inspector.get_table_names():
+        columns = [c["name"] for c in inspector.get_columns("jobs")]
+        if "prompt" not in columns:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE jobs ADD COLUMN prompt TEXT;"))
+
+        # Backfill prompt for legacy jobs if null
+        db = SessionLocal()
+        try:
+            from app.models.job import Job
+            from app.models.job_log import JobLog
+            unpopulated = db.query(Job).filter(Job.prompt.is_(None)).all()
+            for j in unpopulated:
+                if j.workflow and j.workflow.original_prompt:
+                    j.prompt = j.workflow.original_prompt
+                else:
+                    intent_log = (
+                        db.query(JobLog)
+                        .filter(JobLog.job_id == j.id, JobLog.agent_name == "intent_agent")
+                        .order_by(JobLog.id.asc())
+                        .first()
+                    )
+                    if intent_log and "Parsing intent from prompt: '" in intent_log.message:
+                        m = re.search(r"Parsing intent from prompt:\s*'([^']+)'", intent_log.message)
+                        if m:
+                            j.prompt = m.group(1)
+            db.commit()
+        finally:
+            db.close()
+
+
 def init_db():
     """Create all tables. Used for local/dev bootstrapping and tests."""
     import app.models  # noqa: F401 ensures all models are registered on Base
     Base.metadata.create_all(bind=engine)
     ensure_schema_migrations()
-
-
-def ensure_schema_migrations():
-    """Ensure database schema is compatible with latest model changes (e.g. prompt on jobs)."""
-    from sqlalchemy import text
-    with engine.connect() as conn:
-        try:
-            # Check if 'prompt' column exists in 'jobs' table
-            if settings.DATABASE_URL.startswith("sqlite"):
-                cols = [row[1] for row in conn.execute(text("PRAGMA table_info(jobs)")).fetchall()]
-                if cols and "prompt" not in cols:
-                    conn.execute(text("ALTER TABLE jobs ADD COLUMN prompt TEXT"))
-                    conn.commit()
-            elif settings.DATABASE_URL.startswith("postgres"):
-                res = conn.execute(text(
-                    "SELECT column_name FROM information_schema.columns WHERE table_name='jobs' AND column_name='prompt'"
-                )).fetchone()
-                if not res:
-                    conn.execute(text("ALTER TABLE jobs ADD COLUMN prompt TEXT"))
-                    conn.commit()
-        except Exception:
-            pass  # Table might not exist yet or migration already applied

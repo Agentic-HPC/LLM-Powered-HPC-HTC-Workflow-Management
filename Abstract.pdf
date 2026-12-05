@@ -1,0 +1,83 @@
+            MAJOR PROJECT REGISTRATION FORM
+
+                                                                        Date:
+
+ Project    ☐ Research oriented ☐ Application oriented   Batch ID: B6
+ Category:
+            ☐ Product oriented ☐ Other (please specify)
+.
+            Specify if others:
+
+Title of the Project: AI-LLMs-Agent System: Case Study – Data Analytics for HPC – Big
+Data (HTC) Applications
+
+                                         Abstract
+
+High-Performance Computing (HPC) systems and Big Data Processing Systems (Also
+called as High Throughput Computing (HTC) Systems) play a crucial role in scientific
+research, data-intensive and e-governance applications. Most important aspect of this
+simulation is to manage HPC and HTC workflows an define right kind of frameworks.
+This remains complex due to command-line driven interfaces, manual job handling,
+fragmented management tools, large Data processing capabilities. Users are required to
+possess deep system knowledge as well as different programming paradigms such Hadoop
+MapReduce and Spark for Big Data Analytics. These challenges reduce usability and limit
+accessibility for non-expert users. For the both the HPC and HTC Systems, programming
+paradigms are based on CPU, or GPU or combination of both.
+
+     To address these issues, this project proposes an LLM-powered intelligent system for
+HPC and HTC workflow management that enables users to interact with HPC or HTC
+environments using natural language commands. The system leverages Large Language
+Models (LLMs) to understand user intent and employs both single-agent and multi-agent
+architectures to handle different levels of task complexity. The proposed architecture
+automates key HPC and HTC operations such as job submission, execution monitoring,
+resource utilization tracking, workflow orchestration within a simulated HPC environment
+as well as large data processing, data partitioning and programming environment. By
+integrating NLP-driven LLM reasoning with agent-based orchestration, the system presents
+an efficient and scalable approach to simplifying HPC and HTC workflow management
+while improving operational efficiency, adaptability, and user accessibility.
+Case Study Applications such as “Employee Data Base”, and Weather Forecast Analysis
+application in HPC and HTC programming environment are considered.
+                    MAJOR PROJECT REGISTRATION FORM
+
+                                                                                    Date:
+References (Category specific)
+
+     1. Mattoso, M., Dias, J., Ocaña, K. A. C. S., et al. (2015). Dynamic steering of HPC
+          scientific workflows: A survey. Future Generation Computer Systems, 46, 100–
+          113. https://doi.org/10.1016/j.future.2014.11.017.
+
+     2. Meyer, N., et al. (2017). A characterization of workflow management systems for
+          extreme-scale applications. Future Generation Computer Systems, 75, 228–238.
+          https://doi.org/10.1016/j.future.2017.02.026.
+
+     3. Dean, J., & Ghemawat, S. (2004). MapReduce: Simplified data processing on
+          large clusters. Proceedings of the 6th Symposium on Operating Systems Design and
+          Implementation (OSDI '04), 137–150.
+
+     4. Zaharia, M., Chowdhury, M., Das, T., et al. (2012). Resilient distributed
+          datasets: A fault-tolerant abstraction for in-memory cluster computing. Proceedings
+          of the 9th USENIX Symposium on Networked Systems Design and Implementation
+          (NSDI).
+
+     5. Yao, S., Zhao, J., Yu, D., et al. (2023). ReAct: Synergizing reasoning and acting
+          in language models. International Conference on Learning Representations (ICLR
+          2023).
+
+     6. Wang, L., Ma, C., Feng, X., et al. (2024). A survey on large language model
+          based autonomous agents. Frontiers of Computer Science, 18, 186345.
+          https://doi.org/10.1007/s11704-024-40231-1.
+
+Project Team Members
+
+S. No.    Regd. No.             Name of the Student  Signature
+1.      23BQ1A42B1    MULE LAVANYA
+2.      23BQ1A4281    KODAVALI RESHMA
+3.      23BQ1A42A1    MANNAM KARTHIK
+4.      23BQ1A42C7    NEELAM RAJA RATNAM
+5.      23BQ1A4271    KAKUMANU KARTHIK SAI
+6.      23BQ1A4286    KOLLA YOGENDRA
+
+Project Guide
+
+Name:                 Signature:
+

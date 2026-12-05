@@ -41,7 +41,6 @@ export interface Job {
   id: number;
   status: "pending" | "running" | "succeeded" | "failed" | "cancelled";
   progress: number;
-  prompt?: string;
   error_message?: string;
   architecture: "multi_agent" | "single_agent";
   processing_paradigm: "pandas" | "mapreduce" | "spark";
@@ -50,6 +49,7 @@ export interface Job {
   started_at?: string;
   finished_at?: string;
   workflow_id?: number;
+  prompt?: string;
 }
 
 export interface ResourceSample {
@@ -141,4 +141,22 @@ export const datasetsApi = {
 export const adminApi = {
   users: () => api.get<User[]>("/admin/users"),
   stats: () => api.get("/admin/stats"),
+};
+
+// ---------- HPC / HTC & Benchmarks (Modules 0 & 1) ----------
+export const hpcApi = {
+  getSlurmQueue: () => api.get("/hpc/slurm/queue"),
+  getSlurmAccounting: (jobId?: number) => api.get("/hpc/slurm/accounting", { params: { job_id: jobId } }),
+  submitSlurm: (data: any) => api.post("/hpc/slurm/submit", data),
+  getHTCondorQueue: () => api.get("/hpc/htcondor/queue"),
+  getHTCondorStatus: () => api.get("/hpc/htcondor/status"),
+  submitHTCondor: (data: any) => api.post("/hpc/htcondor/submit", data),
+  translate: (prompt: string, target: string) => api.post("/hpc/translate", { prompt, target }),
+  runReAct: (prompt: string) => api.post("/hpc/react", { prompt }),
+  getBenchmarkSuite: () => api.get("/hpc/benchmark/suite"),
+  runBenchmark: () => api.post("/hpc/benchmark/run"),
+  getAmdahl: (parallelFraction: number, numProcessors: number) =>
+    api.get("/hpc/theory/amdahl", { params: { parallel_fraction: parallelFraction, num_processors: numProcessors } }),
+  getQueueWait: (arrivalRate: number, serviceRate: number) =>
+    api.get("/hpc/theory/queueing", { params: { arrival_rate: arrivalRate, service_rate: serviceRate } }),
 };

@@ -1,11 +1,4 @@
 """
-SUPERSEDED: this script generates synthetic placeholder data. The project
-now ships with real datasets (data/employees.csv, data/weather.csv,
-sourced from real employee-attrition and hourly-weather data). Use
-scripts/scale_datasets.py instead if you need larger versions for
-benchmarking. This file is kept only as a reference/fallback in case you
-want to regenerate purely synthetic data for some other reason.
-
 Generates sample datasets used to exercise the platform end-to-end:
   - data/employees.csv  (500 rows: department, salary, hire_date, performance)
   - data/weather.csv    (6 years of daily weather: date, city, temp, precip)

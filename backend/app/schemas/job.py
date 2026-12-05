@@ -44,7 +44,6 @@ class JobOut(BaseModel):
     id: int
     status: JobStatus
     progress: int
-    prompt: Optional[str] = None
     error_message: Optional[str] = None
     architecture: JobArchitecture
     processing_paradigm: ProcessingParadigm
@@ -53,6 +52,7 @@ class JobOut(BaseModel):
     started_at: Optional[datetime] = None
     finished_at: Optional[datetime] = None
     workflow_id: Optional[int] = None
+    prompt: Optional[str] = None
 
     model_config = {"from_attributes": True}
 

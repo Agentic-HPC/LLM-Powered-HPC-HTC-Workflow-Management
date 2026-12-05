@@ -13,9 +13,9 @@ export default function DashboardPage() {
   const [llmOk, setLlmOk] = useState<boolean | null>(null);
 
   useEffect(() => {
-    jobsApi.list().then((r) => setJobs(r.data)).catch(() => { });
-    workflowsApi.list().then((r) => setWorkflows(r.data)).catch(() => { });
-    datasetsApi.list().then((r) => setDatasets(r.data)).catch(() => { });
+    jobsApi.list().then((r) => setJobs(r.data)).catch(() => {});
+    workflowsApi.list().then((r) => setWorkflows(r.data)).catch(() => {});
+    datasetsApi.list().then((r) => setDatasets(r.data)).catch(() => {});
     promptsApi.llmHealth().then((r) => setLlmOk(!!r.data.reachable)).catch(() => setLlmOk(false));
   }, []);
 
@@ -25,7 +25,7 @@ export default function DashboardPage() {
       <p className="text-gray-500 mb-6">Overview of your workflows, jobs, and datasets.</p>
 
       <div className={`mb-6 px-4 py-3 rounded-lg text-sm ${llmOk ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"}`}>
-        {llmOk === null ? "Checking LLM connection..." : llmOk ? "LLM provider is connected and ready." : "LLM provider is not reachable — check your provider configuration."}
+        {llmOk === null ? "Checking LLM connection..." : llmOk ? "Ollama is connected and ready." : "Ollama is not reachable — run `ollama serve` and pull your model."}
       </div>
 
       <div className="grid grid-cols-3 gap-4 mb-8">

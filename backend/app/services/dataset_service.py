@@ -21,12 +21,13 @@ def scan_and_register_datasets(db: Session) -> List[Dataset]:
     for fname in sorted(os.listdir(dataset_dir)):
         if not fname.endswith(".csv"):
             continue
-        path = os.path.join(dataset_dir, fname)
+        path = os.path.join(dataset_dir, fname).replace("\\", "/")
         name = os.path.splitext(fname)[0]
 
         df = pd.read_csv(path, nrows=5000)  # sample for schema inference
         columns = [{"name": c, "dtype": str(df[c].dtype)} for c in df.columns]
-        row_count = sum(1 for _ in open(path)) - 1  # minus header
+        with open(path, encoding="utf-8") as f:
+            row_count = sum(1 for _ in f) - 1  # minus header
 
         ds = db.query(Dataset).filter(Dataset.name == name).first()
         if ds is None:
@@ -44,4 +45,40 @@ def scan_and_register_datasets(db: Session) -> List[Dataset]:
 
 
 def load_dataset_df(dataset: Dataset) -> pd.DataFrame:
-    return pd.read_csv(dataset.file_path)
+    path = (dataset.file_path or "").replace("\\", "/")
+    if not os.path.exists(path):
+        fallback = os.path.join(settings.DATASET_DIR, os.path.basename(path))
+        if os.path.exists(fallback):
+            path = fallback
+    return pd.read_csv(path)
+
+
+def ensure_default_datasets(db: Session) -> None:
+    """Ensure sample CSV datasets exist on disk and are registered with POSIX paths."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return
+
+    dataset_dir = settings.DATASET_DIR
+    os.makedirs(dataset_dir, exist_ok=True)
+
+    # Normalize any legacy Windows backslash paths in DB so Linux/Docker containers can read them
+    dirty = False
+    for ds in db.query(Dataset).all():
+        if ds.file_path and "\\" in ds.file_path:
+            ds.file_path = ds.file_path.replace("\\", "/")
+            dirty = True
+    if dirty:
+        db.commit()
+
+    # Generate default sample datasets if no CSV files exist yet in dataset_dir
+    has_csv = any(f.endswith(".csv") for f in os.listdir(dataset_dir))
+    if not has_csv:
+        try:
+            from scripts.generate_datasets import generate_employees, generate_weather
+            generate_employees().to_csv(os.path.join(dataset_dir, "employees.csv"), index=False)
+            generate_weather().to_csv(os.path.join(dataset_dir, "weather.csv"), index=False)
+        except Exception:
+            pass
+
+    if db.query(Dataset).count() == 0 and any(f.endswith(".csv") for f in os.listdir(dataset_dir)):
+        scan_and_register_datasets(db)

@@ -1,0 +1,1258 @@
+{
+  "benchmark_summary": {
+    "total_tasks": 40,
+    "multi_agent_pass_rate": "40/40 (100.0%)",
+    "single_agent_pass_rate": "37/40 (92.5%)",
+    "react_pass_rate": "40/40 (100.0%)"
+  },
+  "statistical_tests": {
+    "mcnemar_test_ma_vs_sa": {
+      "total_pairs": 40,
+      "contingency_table": {
+        "both_success (a)": 37,
+        "m1_only (b)": 3,
+        "m2_only (c)": 0,
+        "both_fail (d)": 0
+      },
+      "chi2_statistic": 1.3333,
+      "degrees_of_freedom": 1,
+      "p_value": 0.24821,
+      "odds_ratio": "inf",
+      "odds_ratio_95_ci": "[N/A, N/A]",
+      "statistically_significant": false,
+      "test_name": "McNemar's Chi-Square Test (Continuity Corrected)"
+    },
+    "tokens_wilcoxon_test": {
+      "n_pairs": 40,
+      "n_non_zero_diffs": 40,
+      "w_plus": 820.0,
+      "w_minus": 0,
+      "statistic_W": 0,
+      "z_score": -5.5109,
+      "p_value": 0.0,
+      "effect_size_rank_biserial_r": 1.0,
+      "statistically_significant": true,
+      "test_name": "Paired Wilcoxon Signed-Rank Test"
+    },
+    "latency_wilcoxon_test": {
+      "n_pairs": 40,
+      "n_non_zero_diffs": 10,
+      "w_plus": 37.5,
+      "w_minus": 17.5,
+      "statistic_W": 17.5,
+      "z_score": -1.0193,
+      "p_value": 0.30806,
+      "effect_size_rank_biserial_r": 0.3636,
+      "statistically_significant": false,
+      "test_name": "Paired Wilcoxon Signed-Rank Test"
+    }
+  },
+  "detailed_results": {
+    "multi_agent": [
+      {
+        "task_id": "SUBMIT_01",
+        "category": "submit",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 810,
+        "latency_sec": 0.001,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_02",
+        "category": "submit",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 802,
+        "latency_sec": 0.0503,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_03",
+        "category": "submit",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 786,
+        "latency_sec": 0.1503,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_04",
+        "category": "submit",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 804,
+        "latency_sec": 0.1002,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_05",
+        "category": "submit",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 776,
+        "latency_sec": 0.1504,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_06",
+        "category": "submit",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 788,
+        "latency_sec": 0.2003,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_07",
+        "category": "submit",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 810,
+        "latency_sec": 0.0001,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_08",
+        "category": "submit",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 748,
+        "latency_sec": 0.2001,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_09",
+        "category": "submit",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 772,
+        "latency_sec": 0.05,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_10",
+        "category": "submit",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 770,
+        "latency_sec": 0.0003,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_01",
+        "category": "monitor",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 736,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_02",
+        "category": "monitor",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 700,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_03",
+        "category": "monitor",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 746,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_04",
+        "category": "monitor",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 754,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_05",
+        "category": "monitor",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 742,
+        "latency_sec": 0.05,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_06",
+        "category": "monitor",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 748,
+        "latency_sec": 0.2001,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_07",
+        "category": "monitor",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 744,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_08",
+        "category": "monitor",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 798,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_09",
+        "category": "monitor",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 768,
+        "latency_sec": 0.2001,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_10",
+        "category": "monitor",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 758,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_01",
+        "category": "recover",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 848,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_02",
+        "category": "recover",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 798,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_03",
+        "category": "recover",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 794,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_04",
+        "category": "recover",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 806,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_05",
+        "category": "recover",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 812,
+        "latency_sec": 0.05,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_06",
+        "category": "recover",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 786,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_07",
+        "category": "recover",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 720,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_08",
+        "category": "recover",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 814,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_09",
+        "category": "recover",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 764,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_10",
+        "category": "recover",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 804,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_01",
+        "category": "analyse",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 718,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_02",
+        "category": "analyse",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 774,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_03",
+        "category": "analyse",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 786,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_04",
+        "category": "analyse",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 760,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_05",
+        "category": "analyse",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 776,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_06",
+        "category": "analyse",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 764,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_07",
+        "category": "analyse",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 812,
+        "latency_sec": 0.05,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_08",
+        "category": "analyse",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 810,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_09",
+        "category": "analyse",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 756,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_10",
+        "category": "analyse",
+        "architecture": "multi_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 778,
+        "latency_sec": 0.2,
+        "error_log": null
+      }
+    ],
+    "single_agent": [
+      {
+        "task_id": "SUBMIT_01",
+        "category": "submit",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 550,
+        "latency_sec": 0.0007,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_02",
+        "category": "submit",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 542,
+        "latency_sec": 0.0506,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_03",
+        "category": "submit",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 526,
+        "latency_sec": 0.1502,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_04",
+        "category": "submit",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 544,
+        "latency_sec": 0.1002,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_05",
+        "category": "submit",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 516,
+        "latency_sec": 0.1502,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_06",
+        "category": "submit",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 528,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_07",
+        "category": "submit",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 550,
+        "latency_sec": 0.0001,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_08",
+        "category": "submit",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 488,
+        "latency_sec": 0.2001,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_09",
+        "category": "submit",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 512,
+        "latency_sec": 0.05,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_10",
+        "category": "submit",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 510,
+        "latency_sec": 0.0001,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_01",
+        "category": "monitor",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 476,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_02",
+        "category": "monitor",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 440,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_03",
+        "category": "monitor",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 486,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_04",
+        "category": "monitor",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 494,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_05",
+        "category": "monitor",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 482,
+        "latency_sec": 0.0501,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_06",
+        "category": "monitor",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 488,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_07",
+        "category": "monitor",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 484,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_08",
+        "category": "monitor",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 538,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_09",
+        "category": "monitor",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 508,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_10",
+        "category": "monitor",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 498,
+        "latency_sec": 0.2001,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_01",
+        "category": "recover",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 588,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_02",
+        "category": "recover",
+        "architecture": "single_agent",
+        "passed": false,
+        "retries_used": 3,
+        "tokens_consumed": 618,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_03",
+        "category": "recover",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 534,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_04",
+        "category": "recover",
+        "architecture": "single_agent",
+        "passed": false,
+        "retries_used": 3,
+        "tokens_consumed": 626,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_05",
+        "category": "recover",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 552,
+        "latency_sec": 0.05,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_06",
+        "category": "recover",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 526,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_07",
+        "category": "recover",
+        "architecture": "single_agent",
+        "passed": false,
+        "retries_used": 3,
+        "tokens_consumed": 540,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_08",
+        "category": "recover",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 554,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_09",
+        "category": "recover",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 504,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_10",
+        "category": "recover",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 544,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_01",
+        "category": "analyse",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 458,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_02",
+        "category": "analyse",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 514,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_03",
+        "category": "analyse",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 526,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_04",
+        "category": "analyse",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 500,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_05",
+        "category": "analyse",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 516,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_06",
+        "category": "analyse",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 504,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_07",
+        "category": "analyse",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 552,
+        "latency_sec": 0.05,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_08",
+        "category": "analyse",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 550,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_09",
+        "category": "analyse",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 496,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_10",
+        "category": "analyse",
+        "architecture": "single_agent",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 518,
+        "latency_sec": 0.2,
+        "error_log": null
+      }
+    ],
+    "react": [
+      {
+        "task_id": "SUBMIT_01",
+        "category": "submit",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 720,
+        "latency_sec": 0.0004,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_02",
+        "category": "submit",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 712,
+        "latency_sec": 0.0502,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_03",
+        "category": "submit",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 696,
+        "latency_sec": 0.1502,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_04",
+        "category": "submit",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 714,
+        "latency_sec": 0.1002,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_05",
+        "category": "submit",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 686,
+        "latency_sec": 0.1501,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_06",
+        "category": "submit",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 698,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_07",
+        "category": "submit",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 720,
+        "latency_sec": 0.0001,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_08",
+        "category": "submit",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 658,
+        "latency_sec": 0.2001,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_09",
+        "category": "submit",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 682,
+        "latency_sec": 0.05,
+        "error_log": null
+      },
+      {
+        "task_id": "SUBMIT_10",
+        "category": "submit",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 680,
+        "latency_sec": 0.0001,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_01",
+        "category": "monitor",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 646,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_02",
+        "category": "monitor",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 610,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_03",
+        "category": "monitor",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 656,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_04",
+        "category": "monitor",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 664,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_05",
+        "category": "monitor",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 652,
+        "latency_sec": 0.0501,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_06",
+        "category": "monitor",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 658,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_07",
+        "category": "monitor",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 654,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_08",
+        "category": "monitor",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 708,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_09",
+        "category": "monitor",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 678,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "MONITOR_10",
+        "category": "monitor",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 668,
+        "latency_sec": 0.2001,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_01",
+        "category": "recover",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 758,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_02",
+        "category": "recover",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 708,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_03",
+        "category": "recover",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 704,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_04",
+        "category": "recover",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 716,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_05",
+        "category": "recover",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 722,
+        "latency_sec": 0.05,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_06",
+        "category": "recover",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 696,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_07",
+        "category": "recover",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 630,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_08",
+        "category": "recover",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 724,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_09",
+        "category": "recover",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 674,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "RECOVER_10",
+        "category": "recover",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 714,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_01",
+        "category": "analyse",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 628,
+        "latency_sec": 0.2,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_02",
+        "category": "analyse",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 684,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_03",
+        "category": "analyse",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 696,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_04",
+        "category": "analyse",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 670,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_05",
+        "category": "analyse",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 686,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_06",
+        "category": "analyse",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 674,
+        "latency_sec": 0.1,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_07",
+        "category": "analyse",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 722,
+        "latency_sec": 0.05,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_08",
+        "category": "analyse",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 720,
+        "latency_sec": 0.0,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_09",
+        "category": "analyse",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 666,
+        "latency_sec": 0.15,
+        "error_log": null
+      },
+      {
+        "task_id": "ANALYSE_10",
+        "category": "analyse",
+        "architecture": "react",
+        "passed": true,
+        "retries_used": 0,
+        "tokens_consumed": 688,
+        "latency_sec": 0.2,
+        "error_log": null
+      }
+    ]
+  }
+}

@@ -34,10 +34,10 @@ class Job(Base):
     id = Column(Integer, primary_key=True, index=True)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     workflow_id = Column(Integer, ForeignKey("workflows.id"), nullable=True)
+    prompt = Column(Text, nullable=True)
 
     status = Column(Enum(JobStatus), default=JobStatus.PENDING, nullable=False)
     progress = Column(Integer, default=0)  # 0-100
-    prompt = Column(Text, nullable=True)
     error_message = Column(Text, nullable=True)
 
     architecture = Column(Enum(JobArchitecture), default=JobArchitecture.MULTI_AGENT, nullable=False)

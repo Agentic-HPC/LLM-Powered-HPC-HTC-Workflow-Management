@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Sparkles, Workflow, ListChecks, Database, Server, ShieldCheck, LogOut } from "lucide-react";
+import { LayoutDashboard, Sparkles, Workflow, ListChecks, Database, Server, ShieldCheck, LogOut, Terminal } from "lucide-react";
 import clsx from "clsx";
 import { useAuthStore } from "@/store/auth-store";
 
 const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/prompt-studio", label: "Prompt Studio", icon: Sparkles },
+  { href: "/hpc-schedulers", label: "HPC Schedulers", icon: Terminal },
   { href: "/workflows", label: "Workflows", icon: Workflow },
   { href: "/jobs", label: "Jobs", icon: ListChecks },
   { href: "/datasets", label: "Datasets", icon: Database },
