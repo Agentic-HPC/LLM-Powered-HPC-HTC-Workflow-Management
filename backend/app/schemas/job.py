@@ -42,6 +42,7 @@ class ResultOut(BaseModel):
 
 class JobOut(BaseModel):
     id: int
+    job_number: Optional[int] = None
     status: JobStatus
     progress: int
     error_message: Optional[str] = None

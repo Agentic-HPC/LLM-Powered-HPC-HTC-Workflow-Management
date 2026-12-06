@@ -34,6 +34,8 @@ def _run_job_sync(job_id: int, prompt: str = None, workflow_definition: List[Dic
     db = SessionLocal()
     try:
         job = db.query(Job).filter(Job.id == job_id).first()
+        if job is None:
+            return
         orchestrator = Orchestrator(db=db, job=job)
         if workflow_definition is not None:
             asyncio.run(orchestrator.run_workflow_pipeline(workflow_definition, original_prompt=prompt))

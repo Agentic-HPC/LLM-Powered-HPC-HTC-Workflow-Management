@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { AppLayout } from "@/components/AppLayout";
 import { jobsApi, JobDetail } from "@/lib/api";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -11,9 +11,11 @@ import {
 
 export default function JobDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const jobId = Number(params.id);
   const [job, setJob] = useState<JobDetail | null>(null);
   const [restarting, setRestarting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const loadJob = useCallback(() => {
     jobsApi.get(jobId).then((r) => setJob(r.data));
@@ -43,6 +45,17 @@ export default function JobDetailPage() {
     }
   };
 
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await jobsApi.remove(jobId);
+      router.push("/jobs");
+    } catch (err) {
+      console.error("Failed to delete job:", err);
+      setDeleting(false);
+    }
+  };
+
   if (!job) {
     return (
       <AppLayout>
@@ -57,11 +70,11 @@ export default function JobDetailPage() {
   return (
     <AppLayout>
       <div className="flex items-center justify-between mb-1">
-        <h1 className="text-2xl font-semibold">Job #{job.id}</h1>
+        <h1 className="text-2xl font-semibold">Job #{job.job_number ?? job.id}</h1>
         <div className="flex items-center gap-3">
           <button
             onClick={handleRestart}
-            disabled={restarting}
+            disabled={restarting || deleting}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg disabled:opacity-50 transition-colors shadow-sm"
           >
             <svg
@@ -78,6 +91,13 @@ export default function JobDetailPage() {
               />
             </svg>
             {restarting ? "Restarting..." : "Restart Job"}
+          </button>
+          <button
+            onClick={handleDelete}
+            disabled={deleting || restarting}
+            className="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg disabled:opacity-50 transition-colors shadow-sm"
+          >
+            {deleting ? "Deleting..." : "Delete"}
           </button>
           <StatusBadge status={job.status} />
         </div>

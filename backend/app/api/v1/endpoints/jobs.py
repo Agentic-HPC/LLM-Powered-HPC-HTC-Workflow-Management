@@ -1,6 +1,7 @@
 from typing import List
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -12,6 +13,23 @@ from app.schemas.job import JobCreate, JobDetailOut, JobOut
 from app.services.workflow_service import dispatch_job
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
+
+
+def _assign_global_job_number(db: Session, job: Job) -> Job:
+    """Compute contiguous global 1-based job_number ordered by Job.id."""
+    job.job_number = db.query(func.count(Job.id)).filter(Job.id <= job.id).scalar() or 1
+    return job
+
+
+def _assign_global_job_numbers(db: Session, jobs: List[Job]) -> List[Job]:
+    """Attach contiguous global 1-based job_number across all jobs so deletions shift subsequent numbers."""
+    if not jobs:
+        return jobs
+    ordered_ids = [row[0] for row in db.query(Job.id).order_by(Job.id.asc()).all()]
+    rank_map = {jid: idx for idx, jid in enumerate(ordered_ids, start=1)}
+    for job in jobs:
+        job.job_number = rank_map.get(job.id, job.id)
+    return jobs
 
 
 @router.post("", response_model=JobOut, status_code=status.HTTP_201_CREATED)
@@ -50,12 +68,13 @@ def create_job(
         workflow=workflow,
         prompt=resolved_prompt,
     )
-    return job
+    return _assign_global_job_number(db, job)
 
 
 @router.get("", response_model=List[JobOut])
 def list_jobs(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    return db.query(Job).filter(Job.owner_id == user.id).order_by(Job.created_at.desc()).all()
+    jobs = db.query(Job).filter(Job.owner_id == user.id).order_by(Job.created_at.desc(), Job.id.desc()).all()
+    return _assign_global_job_numbers(db, jobs)
 
 
 @router.get("/{job_id}", response_model=JobDetailOut)
@@ -63,7 +82,24 @@ def get_job(job_id: int, db: Session = Depends(get_db), user: User = Depends(get
     job = db.query(Job).filter(Job.id == job_id, Job.owner_id == user.id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
-    return job
+    return _assign_global_job_number(db, job)
+
+
+@router.delete("/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_job(job_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    job = db.query(Job).filter(Job.id == job_id, Job.owner_id == user.id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    if job.node_id:
+        from app.models.cluster_node import ClusterNode
+        from app.services import cluster_service
+        node = db.query(ClusterNode).filter(ClusterNode.id == job.node_id).first()
+        if node:
+            cluster_service.mark_node_idle(db, node)
+
+    db.delete(job)
+    db.commit()
 
 
 @router.post("/{job_id}/restart", response_model=JobOut)
@@ -138,4 +174,4 @@ def restart_job(
         workflow=workflow,
         prompt=prompt,
     )
-    return job
+    return _assign_global_job_number(db, job)

@@ -39,6 +39,7 @@ export interface Workflow {
 
 export interface Job {
   id: number;
+  job_number?: number;
   status: "pending" | "running" | "succeeded" | "failed" | "cancelled";
   progress: number;
   error_message?: string;
@@ -124,6 +125,7 @@ export const jobsApi = {
   }) => api.post<Job>("/jobs", data),
   get: (id: number) => api.get<JobDetail>(`/jobs/${id}`),
   restart: (id: number) => api.post<Job>(`/jobs/${id}/restart`),
+  remove: (id: number) => api.delete(`/jobs/${id}`),
 };
 
 // ---------- Cluster ----------

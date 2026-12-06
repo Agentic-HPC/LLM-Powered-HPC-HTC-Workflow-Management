@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 export default function JobsPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [restartingId, setRestartingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   useEffect(() => {
     jobsApi.list().then((r) => setJobs(r.data));
@@ -31,6 +32,21 @@ export default function JobsPage() {
     }
   };
 
+  const handleDelete = async (e: React.MouseEvent, id: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDeletingId(id);
+    try {
+      await jobsApi.remove(id);
+      const res = await jobsApi.list();
+      setJobs(res.data);
+    } catch (err) {
+      console.error("Failed to delete job:", err);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <AppLayout>
       <h1 className="text-2xl font-semibold mb-1">Jobs</h1>
@@ -41,7 +57,7 @@ export default function JobsPage() {
         {jobs.map((j) => (
           <Link key={j.id} href={`/jobs/${j.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-gray-50">
             <div>
-              <div className="text-sm font-medium">Job #{j.id}</div>
+              <div className="text-sm font-medium">Job #{j.job_number ?? j.id}</div>
               <div className="text-xs text-gray-400 flex items-center gap-2 mt-0.5">
                 <span>{new Date(j.created_at).toLocaleString()}</span>
                 <span className="bg-gray-100 px-1.5 py-0.5 rounded capitalize">
@@ -63,11 +79,20 @@ export default function JobsPage() {
               <button
                 type="button"
                 onClick={(e) => handleRestart(e, j.id)}
-                disabled={restartingId === j.id}
+                disabled={restartingId === j.id || deletingId === j.id}
                 className="px-2.5 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 disabled:opacity-50 transition-colors shadow-sm"
                 title="Restart this job"
               >
                 {restartingId === j.id ? "Restarting..." : "Restart"}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => handleDelete(e, j.id)}
+                disabled={deletingId === j.id || restartingId === j.id}
+                className="px-2.5 py-1 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 disabled:opacity-50 transition-colors shadow-sm"
+                title="Delete this job"
+              >
+                {deletingId === j.id ? "Deleting..." : "Delete"}
               </button>
             </div>
           </Link>

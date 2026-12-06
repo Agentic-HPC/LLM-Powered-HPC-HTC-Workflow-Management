@@ -30,5 +30,6 @@
   "docker.dockerComposeBuild": true,
   "docker.dockerComposeDetached": true,
   "containers.composeBuild": true,
-  "containers.composeDetached": true
+  "containers.composeDetached": true,
+  "workbench.browser.openLocalhostLinks": false
 }
