@@ -19,6 +19,24 @@ in plain language. Do not fabricate numbers not present in the data."""
 class ReportingAgent(BaseAgent):
     name = "reporting_agent"
 
+    @staticmethod
+    def _compact_for_llm(value: Any, max_items: int = 12) -> Any:
+        """Trim large lists/nested tables before sending results to CPU-bound LLMs."""
+        if isinstance(value, list):
+            if len(value) <= max_items:
+                return value
+            return {
+                "showing_first": max_items,
+                "total_rows": len(value),
+                "sample": value[:max_items],
+            }
+        if isinstance(value, dict):
+            return {
+                k: ReportingAgent._compact_for_llm(v, max_items=max_items)
+                for k, v in value.items()
+            }
+        return value
+
     async def run(self, context: Dict[str, Any]) -> Dict[str, Any]:
         intent = context.get("intent", {})
         analytics_result = context["analytics_result"]
@@ -26,11 +44,12 @@ class ReportingAgent(BaseAgent):
 
         self.log("Generating narrative report via LLM")
 
+        compact_result = self._compact_for_llm(analytics_result)
         user_prompt = (
             f"Original goal: {intent.get('goal')}\n"
             f"Analysis type: {analytics_action}\n"
-            f"Computed results (JSON): {analytics_result}\n\n"
-            "Write the markdown report now."
+            f"Computed results (JSON): {compact_result}\n\n"
+            "Write a concise markdown report (under 180 words) highlighting key metrics and takeaways."
         )
         report_markdown = await llm_service.generate(user_prompt, system=SYSTEM_PROMPT)
 

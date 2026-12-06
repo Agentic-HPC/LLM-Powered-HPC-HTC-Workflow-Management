@@ -148,7 +148,7 @@ def test_delete_job_renumbers_subsequent_jobs(client, auth_headers, temp_dataset
     os.rename(temp_dataset_dir / "sample.csv", temp_dataset_dir / "employees.csv")
     client.post("/api/v1/datasets/rescan", headers=auth_headers)
 
-    # Create a second user to verify global numbering across users
+    # Create a second user to verify per-user numbering always starts at 1
     client.post("/api/v1/auth/register", json={"email": "second@example.com", "password": "secret123"})
     token2 = client.post("/api/v1/auth/login", json={"email": "second@example.com", "password": "secret123"}).json()["access_token"]
     headers2 = {"Authorization": f"Bearer {token2}"}
@@ -158,21 +158,21 @@ def test_delete_job_renumbers_subsequent_jobs(client, auth_headers, temp_dataset
     j3 = client.post("/api/v1/jobs", json={"prompt": "job 3"}, headers=headers2).json()
     j4 = client.post("/api/v1/jobs", json={"prompt": "job 4"}, headers=headers2).json()
 
-    assert [j1["job_number"], j2["job_number"], j3["job_number"], j4["job_number"]] == [1, 2, 3, 4]
+    assert [j1["job_number"], j2["job_number"], j3["job_number"], j4["job_number"]] == [1, 1, 2, 3]
 
-    # Delete global Job 2
+    # Delete user 2's Job #1
     del_resp = client.delete(f"/api/v1/jobs/{j2['id']}", headers=headers2)
     assert del_resp.status_code == 204
 
-    # Subsequent jobs shift down to 2, 3
+    # Subsequent jobs for user 2 shift down to 1, 2
     user2_jobs = sorted(client.get("/api/v1/jobs", headers=headers2).json(), key=lambda x: x["id"])
-    assert [j["job_number"] for j in user2_jobs] == [2, 3]
-    assert client.get(f"/api/v1/jobs/{j3['id']}", headers=headers2).json()["job_number"] == 2
-    assert client.get(f"/api/v1/jobs/{j4['id']}", headers=headers2).json()["job_number"] == 3
+    assert [j["job_number"] for j in user2_jobs] == [1, 2]
+    assert client.get(f"/api/v1/jobs/{j3['id']}", headers=headers2).json()["job_number"] == 1
+    assert client.get(f"/api/v1/jobs/{j4['id']}", headers=headers2).json()["job_number"] == 2
 
-    # Next newly created job gets global job_number 4
+    # Next newly created job for user 2 gets job_number 3
     j5 = client.post("/api/v1/jobs", json={"prompt": "job 5"}, headers=headers2).json()
-    assert j5["job_number"] == 4
+    assert j5["job_number"] == 3
 
 
 # ---------- Agents (unit-level, no HTTP) ----------

@@ -15,17 +15,28 @@ from app.services.workflow_service import dispatch_job
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
 
-def _assign_global_job_number(db: Session, job: Job) -> Job:
-    """Compute contiguous global 1-based job_number ordered by Job.id."""
-    job.job_number = db.query(func.count(Job.id)).filter(Job.id <= job.id).scalar() or 1
+def _assign_job_number(db: Session, job: Job) -> Job:
+    """Compute contiguous 1-based job_number per user ordered by Job.id."""
+    job.job_number = (
+        db.query(func.count(Job.id))
+        .filter(Job.owner_id == job.owner_id, Job.id <= job.id)
+        .scalar()
+        or 1
+    )
     return job
 
 
-def _assign_global_job_numbers(db: Session, jobs: List[Job]) -> List[Job]:
-    """Attach contiguous global 1-based job_number across all jobs so deletions shift subsequent numbers."""
+def _assign_job_numbers(db: Session, jobs: List[Job], owner_id: int) -> List[Job]:
+    """Attach contiguous 1-based job_number per user so each user starts at #1 and deletions renumber."""
     if not jobs:
         return jobs
-    ordered_ids = [row[0] for row in db.query(Job.id).order_by(Job.id.asc()).all()]
+    ordered_ids = [
+        row[0]
+        for row in db.query(Job.id)
+        .filter(Job.owner_id == owner_id)
+        .order_by(Job.id.asc())
+        .all()
+    ]
     rank_map = {jid: idx for idx, jid in enumerate(ordered_ids, start=1)}
     for job in jobs:
         job.job_number = rank_map.get(job.id, job.id)
@@ -68,13 +79,13 @@ def create_job(
         workflow=workflow,
         prompt=resolved_prompt,
     )
-    return _assign_global_job_number(db, job)
+    return _assign_job_number(db, job)
 
 
 @router.get("", response_model=List[JobOut])
 def list_jobs(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     jobs = db.query(Job).filter(Job.owner_id == user.id).order_by(Job.created_at.desc(), Job.id.desc()).all()
-    return _assign_global_job_numbers(db, jobs)
+    return _assign_job_numbers(db, jobs, user.id)
 
 
 @router.get("/{job_id}", response_model=JobDetailOut)
@@ -82,7 +93,7 @@ def get_job(job_id: int, db: Session = Depends(get_db), user: User = Depends(get
     job = db.query(Job).filter(Job.id == job_id, Job.owner_id == user.id).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
-    return _assign_global_job_number(db, job)
+    return _assign_job_number(db, job)
 
 
 @router.delete("/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -174,4 +185,4 @@ def restart_job(
         workflow=workflow,
         prompt=prompt,
     )
-    return _assign_global_job_number(db, job)
+    return _assign_job_number(db, job)

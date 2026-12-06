@@ -1,9 +1,17 @@
 import type { JobDetail } from "@/lib/api";
+import { normalizeJobChart } from "@/lib/charts";
 
 type PdfBlock =
   | { kind: "text"; text: string; bold?: boolean; size?: number; spaceAfter?: number }
   | { kind: "barChart"; title: string; rows: Record<string, any>[]; spaceAfter?: number }
   | { kind: "lineChart"; title: string; rows: Record<string, any>[]; spaceAfter?: number }
+  | {
+      kind: "heatmapChart";
+      title: string;
+      columns: string[];
+      matrix: Record<string, Record<string, number>>;
+      spaceAfter?: number;
+    }
   | {
       kind: "resourceChart";
       title: string;
@@ -249,6 +257,56 @@ function renderResourceChart(
   return { cmd, usedH: chartH };
 }
 
+function renderHeatmapChart(
+  x: number,
+  topY: number,
+  width: number,
+  title: string,
+  columns: string[],
+  matrix: Record<string, Record<string, number>>
+): { cmd: string; usedH: number } {
+  const cols = columns.slice(0, 7);
+  if (cols.length === 0) return { cmd: "", usedH: 0 };
+
+  const padLeft = 78;
+  const padRight = 14;
+  const padTop = 34;
+  const padBottom = 14;
+  const cellH = 22;
+  const chartH = padTop + cols.length * cellH + padBottom;
+  const cellW = (width - padLeft - padRight) / cols.length;
+
+  let cmd = "";
+  cmd += `0.97 0.98 0.99 rg 0.88 0.91 0.94 RG 0.8 w ${x} ${topY - chartH} ${width} ${chartH} re B\n`;
+  cmd += drawText(x + 10, topY - 14, title, 9, true, "0.06 0.09 0.16");
+
+  cols.forEach((col, cIdx) => {
+    const label = col.length > 10 ? col.slice(0, 9) + "." : col;
+    cmd += drawText(x + padLeft + cIdx * cellW + 4, topY - 27, label, 6.8, true, "0.28 0.33 0.41");
+  });
+
+  cols.forEach((rowCol, rIdx) => {
+    const rowTopY = topY - padTop - rIdx * cellH;
+    const rowLabel = rowCol.length > 11 ? rowCol.slice(0, 10) + "." : rowCol;
+    cmd += drawText(x + 8, rowTopY - cellH / 2 - 2, rowLabel, 6.8, true, "0.28 0.33 0.41");
+
+    cols.forEach((colName, cIdx) => {
+      const val = matrix[rowCol]?.[colName] ?? 0;
+      const intensity = Math.min(1, Math.abs(val));
+      const rRgb = val >= 0 ? 1 - intensity * 0.85 : 0.98;
+      const gRgb = val >= 0 ? 1 - intensity * 0.25 : 1 - intensity * 0.65;
+      const bRgb = val >= 0 ? 0.98 - intensity * 0.12 : 1 - intensity * 0.6;
+      const cx = x + padLeft + cIdx * cellW + 1;
+      const cy = rowTopY - cellH + 1;
+      cmd += `${rRgb.toFixed(2)} ${gRgb.toFixed(2)} ${bRgb.toFixed(2)} rg ${cx.toFixed(1)} ${cy.toFixed(1)} ${(cellW - 2).toFixed(1)} ${(cellH - 2).toFixed(1)} re f\n`;
+      const textRgb = intensity >= 0.55 && val >= 0 ? "1 1 1" : "0.08 0.12 0.20";
+      cmd += drawText(cx + 6, cy + cellH / 2 - 3, val.toFixed(2), 6.8, true, textRgb);
+    });
+  });
+
+  return { cmd, usedH: chartH };
+}
+
 function buildPdfBytes(blocks: PdfBlock[]): Uint8Array {
   const PAGE_W = 612;
   const PAGE_H = 792;
@@ -290,6 +348,12 @@ function buildPdfBytes(blocks: PdfBlock[]): Uint8Array {
     } else if (block.kind === "lineChart") {
       if (y - 150 < MIN_Y) pushPage();
       const { cmd, usedH } = renderLineChart(MARGIN_X, y, CONTENT_W, block.title, block.rows);
+      stream += cmd;
+      y -= usedH + (block.spaceAfter ?? 12);
+    } else if (block.kind === "heatmapChart") {
+      const estH = 48 + Math.min(block.columns.length, 7) * 22;
+      if (y - estH < MIN_Y) pushPage();
+      const { cmd, usedH } = renderHeatmapChart(MARGIN_X, y, CONTENT_W, block.title, block.columns, block.matrix);
       stream += cmd;
       y -= usedH + (block.spaceAfter ?? 12);
     } else if (block.kind === "resourceChart") {
@@ -376,21 +440,36 @@ export function exportJobAsPdf(job: JobDetail): void {
     });
   }
 
-  // Computed Output Graph (Bar or Line)
-  const chart = job.result?.chart_data;
-  if (chart && Array.isArray(chart.data) && chart.data.length > 0) {
-    if (chart.type === "bar") {
+  // Computed Output Graph (Bar, Line, Heatmap, or Summary)
+  const normalizedChart = normalizeJobChart(job.result);
+  if (normalizedChart) {
+    if (normalizedChart.kind === "bar") {
       blocks.push({
         kind: "barChart",
         title: "Computed Output Chart",
-        rows: chart.data,
+        rows: normalizedChart.rows,
         spaceAfter: 14,
       });
-    } else if (chart.type === "line") {
+    } else if (normalizedChart.kind === "line") {
       blocks.push({
         kind: "lineChart",
         title: "Computed Output Trend",
-        rows: chart.data,
+        rows: normalizedChart.rows,
+        spaceAfter: 14,
+      });
+    } else if (normalizedChart.kind === "heatmap") {
+      blocks.push({
+        kind: "heatmapChart",
+        title: "Correlation Matrix Heatmap",
+        columns: normalizedChart.columns,
+        matrix: normalizedChart.matrix,
+        spaceAfter: 14,
+      });
+    } else if (normalizedChart.kind === "summary" && normalizedChart.barRows.length > 0) {
+      blocks.push({
+        kind: "barChart",
+        title: "Dataset Numeric Summary",
+        rows: normalizedChart.barRows,
         spaceAfter: 14,
       });
     }
@@ -401,7 +480,7 @@ export function exportJobAsPdf(job: JobDetail): void {
     blocks.push({ kind: "text", text: job.result.report_markdown, size: 10, spaceAfter: 10 });
   }
 
-  const data = chart?.data;
+  const data = normalizedChart?.tableRows;
   if (Array.isArray(data) && data.length > 0) {
     blocks.push({ kind: "text", text: `Computed Results (${data.length} rows)`, bold: true, size: 12, spaceAfter: 4 });
     const cols = Object.keys(data[0]);

@@ -8,10 +8,11 @@ import {
   BarChart3, Table as TableIcon, CheckCircle2, CircleDot, Volume2, Square,
 } from "lucide-react";
 import {
-  BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
+  BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell, ReferenceLine,
 } from "recharts";
 import { AppLayout } from "@/components/AppLayout";
 import { jobsApi, JobDetail } from "@/lib/api";
+import { normalizeJobChart } from "@/lib/charts";
 import { exportJobAsPdf } from "@/lib/pdf";
 import { StatusBadge } from "@/components/StatusBadge";
 
@@ -107,12 +108,15 @@ export default function JobDetailPage() {
         .replace(/\s+/g, " ")
         .trim();
       parts.push(cleanReport);
-    } else if (Array.isArray(job.result.chart_data?.data) && job.result.chart_data.data.length > 0) {
-      const rows = job.result.chart_data.data.slice(0, 5);
-      const summaryRows = rows
-        .map((r: Record<string, any>) => Object.entries(r).map(([k, v]) => `${k} ${v}`).join(", "))
-        .join(". ");
-      parts.push(`Top results: ${summaryRows}.`);
+    } else {
+      const normalized = normalizeJobChart(job.result);
+      if (normalized && normalized.tableRows.length > 0) {
+        const rows = normalized.tableRows.slice(0, 5);
+        const summaryRows = rows
+          .map((r: Record<string, any>) => Object.entries(r).map(([k, v]) => `${k} ${v}`).join(", "))
+          .join(". ");
+        parts.push(`Top results: ${summaryRows}.`);
+      }
     }
 
     window.speechSynthesis.cancel();
@@ -141,7 +145,7 @@ export default function JobDetailPage() {
     );
   }
 
-  const chart = job.result?.chart_data;
+  const normalizedChart = normalizeJobChart(job.result);
   const engineMeta = job.result?.engine_metadata;
   const seenAgents = new Set(job.logs.map((l) => l.agent_name));
   const agentNames = ["all", ...Array.from(seenAgents)];
@@ -330,10 +334,17 @@ export default function JobDetailPage() {
       </div>
 
       {/* Result Visualization (Interactive Chart / Table Switcher) */}
-      {chart && Array.isArray(chart.data) && chart.data.length > 0 && (
+      {normalizedChart && (
         <div className="glass-card p-5 mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-sm text-slate-900 dark:text-white">Computed Output</h2>
+            <div className="flex items-center gap-2.5">
+              <h2 className="font-semibold text-sm text-slate-900 dark:text-white">Computed Output</h2>
+              {normalizedChart.kind === "summary" && normalizedChart.rowCount !== undefined && (
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                  {normalizedChart.rowCount} rows
+                </span>
+              )}
+            </div>
             <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
               <button
                 onClick={() => setViewMode("chart")}
@@ -358,12 +369,12 @@ export default function JobDetailPage() {
             </div>
           </div>
 
-          {viewMode === "chart" && chart.type === "bar" && (
+          {viewMode === "chart" && normalizedChart.kind === "bar" && (
             <div style={{ height: 290 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chart.data}>
+                <BarChart data={normalizedChart.rows}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
-                  <XAxis dataKey={Object.keys(chart.data[0])[0]} tick={{ fill: "#94a3b8", fontSize: 12 }} />
+                  <XAxis dataKey={normalizedChart.labelKey} tick={{ fill: "#94a3b8", fontSize: 12 }} />
                   <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} />
                   <Tooltip
                     contentStyle={{
@@ -374,18 +385,18 @@ export default function JobDetailPage() {
                       fontSize: "12px",
                     }}
                   />
-                  <Bar dataKey={Object.keys(chart.data[0])[1]} fill="#06b6d4" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey={normalizedChart.valueKey} fill="#06b6d4" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
 
-          {viewMode === "chart" && chart.type === "line" && (
+          {viewMode === "chart" && normalizedChart.kind === "line" && (
             <div style={{ height: 290 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chart.data}>
+                <LineChart data={normalizedChart.rows}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
-                  <XAxis dataKey={Object.keys(chart.data[0])[0]} tick={{ fill: "#94a3b8", fontSize: 11 }} />
+                  <XAxis dataKey={normalizedChart.labelKey} tick={{ fill: "#94a3b8", fontSize: 11 }} />
                   <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} />
                   <Tooltip
                     contentStyle={{
@@ -396,18 +407,119 @@ export default function JobDetailPage() {
                       fontSize: "12px",
                     }}
                   />
-                  <Line type="monotone" dataKey={Object.keys(chart.data[0])[1]} stroke="#06b6d4" strokeWidth={2.5} dot={false} />
+                  <Line type="monotone" dataKey={normalizedChart.valueKey} stroke="#06b6d4" strokeWidth={2.5} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           )}
 
-          {viewMode === "table" && (
+          {viewMode === "chart" && normalizedChart.kind === "heatmap" && (
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+              <div>
+                <p className="text-xs font-medium text-slate-500 mb-2.5">Correlation Heatmap Matrix (r ∈ [-1, 1])</p>
+                <div className="overflow-x-auto">
+                  <div
+                    className="inline-grid gap-1.5 min-w-full"
+                    style={{
+                      gridTemplateColumns: `minmax(100px, auto) repeat(${normalizedChart.columns.length}, minmax(68px, 1fr))`,
+                    }}
+                  >
+                    <div />
+                    {normalizedChart.columns.map((col) => (
+                      <div key={col} className="text-[11px] font-semibold text-slate-600 text-center truncate px-1" title={col}>
+                        {col}
+                      </div>
+                    ))}
+                    {normalizedChart.columns.map((rowCol) => (
+                      <div key={rowCol} className="contents">
+                        <div className="text-[11px] font-semibold text-slate-600 flex items-center pr-2 truncate" title={rowCol}>
+                          {rowCol}
+                        </div>
+                        {normalizedChart.columns.map((colName) => {
+                          const val = normalizedChart.matrix[rowCol]?.[colName] ?? 0;
+                          const intensity = Math.min(1, Math.abs(val));
+                          const bg =
+                            val >= 0
+                              ? `rgba(6, 182, 212, ${0.1 + intensity * 0.72})`
+                              : `rgba(244, 63, 94, ${0.1 + intensity * 0.72})`;
+                          const fg = intensity >= 0.55 ? "#ffffff" : "#0f172a";
+                          return (
+                            <div
+                              key={`${rowCol}-${colName}`}
+                              title={`${rowCol} vs ${colName}: ${val}`}
+                              className="h-12 rounded-lg flex items-center justify-center font-mono text-xs font-semibold border border-slate-200/70 transition-transform hover:scale-[1.02]"
+                              style={{ backgroundColor: bg, color: fg }}
+                            >
+                              {val.toFixed(3)}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs font-medium text-slate-500 mb-2.5">Pairwise Correlation Coefficients</p>
+                <div style={{ height: 240 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={normalizedChart.barRows} margin={{ top: 8, right: 12, left: 0, bottom: 20 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                      <XAxis dataKey="pair" tick={{ fill: "#64748b", fontSize: 10 }} interval={0} angle={-12} textAnchor="end" height={45} />
+                      <YAxis domain={[-1, 1]} tick={{ fill: "#64748b", fontSize: 11 }} />
+                      <ReferenceLine y={0} stroke="#94a3b8" strokeDasharray="3 3" />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "#ffffff",
+                          borderColor: "#e2e8f0",
+                          borderRadius: "12px",
+                          color: "#0f172a",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Bar dataKey="correlation" radius={[6, 6, 0, 0]}>
+                        {normalizedChart.barRows.map((entry, idx) => (
+                          <Cell key={idx} fill={entry.correlation >= 0 ? "#06b6d4" : "#f43f5e"} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {viewMode === "chart" && normalizedChart.kind === "summary" && (
+            <div style={{ height: 290 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={normalizedChart.rows}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                  <XAxis dataKey="column" tick={{ fill: "#64748b", fontSize: 12 }} />
+                  <YAxis tick={{ fill: "#64748b", fontSize: 12 }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#ffffff",
+                      borderColor: "#e2e8f0",
+                      borderRadius: "12px",
+                      color: "#0f172a",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Legend />
+                  <Bar dataKey="mean" name="Mean" fill="#06b6d4" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="max" name="Max" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {viewMode === "table" && normalizedChart.tableRows.length > 0 && (
             <div className="overflow-x-auto max-h-80">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400">
-                    {Object.keys(chart.data[0]).map((k) => (
+                    {Object.keys(normalizedChart.tableRows[0]).map((k) => (
                       <th key={k} className="py-2 px-3 font-semibold uppercase">
                         {k}
                       </th>
@@ -415,7 +527,7 @@ export default function JobDetailPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800/60">
-                  {chart.data.map((row: Record<string, any>, idx: number) => (
+                  {normalizedChart.tableRows.map((row: Record<string, any>, idx: number) => (
                     <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                       {Object.values(row).map((val: any, cIdx: number) => (
                         <td key={cIdx} className="py-2 px-3 font-mono text-slate-700 dark:text-slate-200">

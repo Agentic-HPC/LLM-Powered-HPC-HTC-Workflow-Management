@@ -59,33 +59,54 @@ class OllamaService:
                 "error": str(exc),
             }
 
-    async def generate(self, prompt: str, system: Optional[str] = None) -> str:
-        """Send a single prompt to Ollama and return the raw text completion."""
-        payload = {
+    async def _post_generate(
+        self,
+        prompt: str,
+        system: Optional[str] = None,
+        *,
+        num_predict: int = 280,
+        json_mode: bool = False,
+    ) -> str:
+        """Send a single completion request to Ollama with bounded generation and warm cache."""
+        payload: Dict[str, Any] = {
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "options": {"temperature": self.temperature},
+            "keep_alive": "15m",
+            "options": {
+                "temperature": self.temperature,
+                "num_predict": num_predict,
+            },
         }
         if system:
             payload["system"] = system
+        if json_mode:
+            payload["format"] = "json"
 
+        timeout_cfg = httpx.Timeout(self.timeout, connect=3.0)
+        async with httpx.AsyncClient(timeout=timeout_cfg, trust_env=False) as client:
+            resp = await client.post(f"{self.base_url}/api/generate", json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+            return data.get("response", "")
+
+    async def generate(self, prompt: str, system: Optional[str] = None) -> str:
+        """Send a single prompt to Ollama and return the raw text completion."""
         try:
-            timeout_cfg = httpx.Timeout(self.timeout, connect=5.0)
-            async with httpx.AsyncClient(timeout=timeout_cfg) as client:
-                resp = await client.post(f"{self.base_url}/api/generate", json=payload)
-                resp.raise_for_status()
-                data = resp.json()
-                return data.get("response", "")
-        except Exception as exc:
+            return await self._post_generate(prompt, system=system, num_predict=280)
+        except Exception:
             # Fallback when local Ollama service is offline or not installed
-            return f"Analysis Summary:\nDataset processed successfully.\nKey Metrics: The query was analyzed across available data partitions with completed pipeline stages."
+            return (
+                "Analysis Summary:\n"
+                "Dataset processed successfully.\n"
+                "Key Metrics: The query was analyzed across available data partitions "
+                "with completed pipeline stages."
+            )
 
     async def generate_json(self, prompt: str, system: Optional[str] = None) -> Dict[str, Any]:
         """
-        Ask the model to respond with JSON only, then parse it. Ollama models
-        sometimes wrap JSON in markdown fences or add commentary, so we strip
-        that defensively before parsing.
+        Ask the model to respond with JSON only, then parse it. Enforce native
+        Ollama JSON decoding and parse defensively with an offline fallback.
         """
         json_system = (
             (system or "")
@@ -94,7 +115,12 @@ class OllamaService:
         ).strip()
 
         try:
-            raw = await self.generate(prompt, system=json_system)
+            raw = await self._post_generate(
+                prompt,
+                system=json_system,
+                num_predict=220,
+                json_mode=True,
+            )
             return self._extract_json(raw)
         except Exception:
             # Heuristic fallback for dataset queries if local LLM is offline

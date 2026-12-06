@@ -18,11 +18,17 @@ Given a user's natural language request and a list of available datasets
 {
   "goal": "<one sentence description of what the user wants>",
   "dataset": "<name of the most relevant dataset>",
-  "analysis_type": "<one of: summary, groupby, timeseries, correlation, forecast>",
-  "target_columns": ["<column names relevant to the analysis>"],
-  "group_by": "<column name to group by, or null>",
+  "analysis_type": "<one of: groupby, timeseries, correlation, summary, forecast>",
+  "target_columns": ["<numeric metric column names first>"],
+  "group_by": "<category or date column name to group by, or null>",
   "output_format": "<one of: chart, table, narrative>"
 }
+
+Rules:
+- Use "groupby" when aggregating a metric by a category (e.g. "by department", "each city"); set group_by to that category column.
+- Use "timeseries" only for trends over time (monthly/daily/yearly/over time); set group_by to the date column.
+- Use "correlation" for relationships between numeric columns.
+- Use "summary" only for general overviews without grouping.
 """
 
 

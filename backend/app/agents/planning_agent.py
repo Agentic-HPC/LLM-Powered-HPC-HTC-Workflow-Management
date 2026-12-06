@@ -13,6 +13,45 @@ from typing import Any, Dict, List
 from app.agents.base_agent import BaseAgent
 
 BIG_DATA_SUPPORTED_ACTIONS = {"summary", "groupby_aggregate"}
+_TIME_KEYWORDS = (
+    "trend", "monthly", "daily", "yearly", "weekly",
+    "over time", "time series", "timeline", "history",
+)
+_DATE_COL_HINTS = ("date", "time", "month", "year", "day")
+
+
+def _clean_col(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return None if not text or text.lower() in {"null", "none", "n/a"} else text
+
+
+def _resolve_analysis(intent: Dict[str, Any], raw_prompt: str = "") -> tuple[str, Dict[str, Any]]:
+    """Normalize small-LLM intent fields into accurate analytics action and params."""
+    analysis_type = (intent.get("analysis_type") or "summary").strip().lower()
+    group_by = _clean_col(intent.get("group_by"))
+    target_cols = [c for c in (_clean_col(col) for col in (intent.get("target_columns") or [])) if c]
+
+    goal_text = f"{raw_prompt} {intent.get('goal') or ''}".lower()
+    is_time_query = any(kw in goal_text for kw in _TIME_KEYWORDS)
+    is_date_col = bool(group_by and any(hint in group_by.lower() for hint in _DATE_COL_HINTS))
+
+    if analysis_type == "timeseries" and group_by and not is_time_query and not is_date_col:
+        analysis_type = "groupby"
+    elif analysis_type == "summary" and group_by:
+        analysis_type = "groupby"
+
+    metric_cols = [c for c in target_cols if c != group_by] or target_cols
+    value_col = metric_cols[0] if metric_cols else None
+
+    if analysis_type == "groupby":
+        return "groupby_aggregate", {"group_col": group_by, "value_col": value_col}
+    if analysis_type == "timeseries":
+        return "time_series", {"date_col": group_by, "value_col": value_col}
+    if analysis_type == "correlation":
+        return "correlation_matrix", {}
+    return "summary", {}
 
 
 class PlanningAgent(BaseAgent):
@@ -31,22 +70,7 @@ class PlanningAgent(BaseAgent):
             }
         ]
 
-        analysis_type = intent.get("analysis_type", "summary")
-
-        if analysis_type == "groupby":
-            action, engine_params = "groupby_aggregate", {
-                "group_col": intent.get("group_by"),
-                "value_col": (intent.get("target_columns") or [None])[0],
-            }
-        elif analysis_type == "timeseries":
-            action, engine_params = "time_series", {
-                "date_col": intent.get("group_by"),
-                "value_col": (intent.get("target_columns") or [None])[0],
-            }
-        elif analysis_type == "correlation":
-            action, engine_params = "correlation_matrix", {}
-        else:
-            action, engine_params = "summary", {}
+        action, engine_params = _resolve_analysis(intent, str(context.get("prompt") or ""))
 
         use_big_data_engine = paradigm in ("mapreduce", "spark") and action in BIG_DATA_SUPPORTED_ACTIONS
         agent_key = paradigm if use_big_data_engine else "analytics"

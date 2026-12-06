@@ -36,7 +36,7 @@ class Settings(BaseSettings):
 
     # --- Ollama settings ---
     OLLAMA_BASE_URL: str = "http://localhost:11434"
-    OLLAMA_MODEL: str = "llama3.1"
+    OLLAMA_MODEL: str = "qwen2.5:1.5b"
     OLLAMA_TIMEOUT_SECONDS: int = 120
     OLLAMA_TEMPERATURE: float = 0.2
 
