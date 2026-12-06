@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Sun, Moon, Search, Menu, X, Activity } from "lucide-react";
+import { Search, Menu, X, Activity } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { CommandPalette } from "./CommandPalette";
 import { useAuthStore } from "@/store/auth-store";
@@ -12,7 +12,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const token = useAuthStore((s) => s.token);
-  const [dark, setDark] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [llmOnline, setLlmOnline] = useState<boolean | null>(null);
@@ -23,10 +22,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   }, [token, router]);
 
   useEffect(() => {
-    const saved = typeof window !== "undefined" ? localStorage.getItem("hpc_theme") : null;
-    const isDark = saved ? saved === "dark" : true;
-    setDark(isDark);
-    document.documentElement.classList.toggle("dark", isDark);
+    document.documentElement.classList.remove("dark");
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("hpc_theme");
+    }
   }, []);
 
   useEffect(() => {
@@ -53,13 +52,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     const timer = setInterval(checkJobs, 6000);
     return () => clearInterval(timer);
   }, [token]);
-
-  function toggleTheme() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("hpc_theme", next ? "dark" : "light");
-  }
 
   if (!token) return null;
 
@@ -115,23 +107,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <div
               className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium border ${
                 llmOnline === null
-                  ? "bg-slate-100 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500"
+                  ? "bg-slate-100 border-slate-200 text-slate-500"
                   : llmOnline
-                  ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
-                  : "bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                  : "bg-amber-50 border-amber-200 text-amber-700"
               }`}
             >
               <Activity size={13} />
               {llmOnline === null ? "Ollama..." : llmOnline ? "Ollama Ready" : "Ollama Offline"}
             </div>
-
-            <button
-              onClick={toggleTheme}
-              title={dark ? "Switch to light mode" : "Switch to dark command mode"}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-cyan-500/50 transition-colors"
-            >
-              {dark ? <Sun size={15} className="text-amber-400" /> : <Moon size={15} className="text-indigo-500" />}
-            </button>
           </div>
         </header>
 

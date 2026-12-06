@@ -12,10 +12,12 @@ def register_user(db: Session, data: UserCreate) -> User:
     if existing:
         raise ValueError("A user with this email already exists")
 
+    is_first_user = db.query(User).count() == 0
     user = User(
         email=data.email,
         hashed_password=hash_password(data.password),
         full_name=data.full_name,
+        is_admin=is_first_user,
     )
     db.add(user)
     db.commit()

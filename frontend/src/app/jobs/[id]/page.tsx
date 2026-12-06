@@ -1,13 +1,27 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AppLayout } from "@/components/AppLayout";
-import { jobsApi, JobDetail } from "@/lib/api";
-import { StatusBadge } from "@/components/StatusBadge";
+import {
+  ArrowLeft, RotateCw, Trash2, Download, Copy, Check, Terminal,
+  BarChart3, Table as TableIcon, CheckCircle2, CircleDot, Volume2, Square,
+} from "lucide-react";
 import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
+import { AppLayout } from "@/components/AppLayout";
+import { jobsApi, JobDetail } from "@/lib/api";
+import { exportJobAsPdf } from "@/lib/pdf";
+import { StatusBadge } from "@/components/StatusBadge";
+
+const MULTI_AGENT_STAGES = [
+  { key: "intent_agent", label: "IntentAgent" },
+  { key: "planning_agent", label: "PlanningAgent" },
+  { key: "data_agent", label: "DataAgent" },
+  { key: "compute", label: "Analytics Engine" },
+  { key: "reporting_agent", label: "ReportingAgent" },
+];
 
 export default function JobDetailPage() {
   const params = useParams();
@@ -16,6 +30,22 @@ export default function JobDetailPage() {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [restarting, setRestarting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [viewMode, setViewMode] = useState<"chart" | "table">("chart");
+  const [logFilter, setLogFilter] = useState<string>("all");
+  const [copied, setCopied] = useState(false);
+  const [ttsSupported, setTtsSupported] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      setTtsSupported(true);
+    }
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const loadJob = useCallback(() => {
     jobsApi.get(jobId).then((r) => setJob(r.data));
@@ -56,164 +86,415 @@ export default function JobDetailPage() {
     }
   };
 
+  const handleDownloadPdf = () => {
+    if (!job?.result) return;
+    exportJobAsPdf(job);
+  };
+
+  const handleToggleVoiceSummary = () => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || !job?.result) return;
+    if (speaking) {
+      window.speechSynthesis.cancel();
+      setSpeaking(false);
+      return;
+    }
+
+    const parts: string[] = [];
+    parts.push(`Job ${job.job_number ?? job.id} ${job.status}.`);
+    if (job.result.report_markdown) {
+      const cleanReport = job.result.report_markdown
+        .replace(/[#*_`>]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      parts.push(cleanReport);
+    } else if (Array.isArray(job.result.chart_data?.data) && job.result.chart_data.data.length > 0) {
+      const rows = job.result.chart_data.data.slice(0, 5);
+      const summaryRows = rows
+        .map((r: Record<string, any>) => Object.entries(r).map(([k, v]) => `${k} ${v}`).join(", "))
+        .join(". ");
+      parts.push(`Top results: ${summaryRows}.`);
+    }
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(parts.join(" "));
+    utterance.lang = "en-US";
+    utterance.rate = 1.0;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handleCopyLogs = () => {
+    if (!job) return;
+    const txt = job.logs.map((l) => `[${new Date(l.created_at).toLocaleTimeString()}] [${l.agent_name}] ${l.message}`).join("\n");
+    navigator.clipboard.writeText(txt);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
   if (!job) {
     return (
       <AppLayout>
-        <p className="text-sm text-gray-400">Loading job...</p>
+        <p className="text-sm text-slate-400">Loading job telemetry...</p>
       </AppLayout>
     );
   }
 
   const chart = job.result?.chart_data;
   const engineMeta = job.result?.engine_metadata;
+  const seenAgents = new Set(job.logs.map((l) => l.agent_name));
+  const agentNames = ["all", ...Array.from(seenAgents)];
+  const filteredLogs = logFilter === "all" ? job.logs : job.logs.filter((l) => l.agent_name === logFilter);
+
+  const stageDone = (key: string) => {
+    if (job.status === "succeeded") return true;
+    if (key === "compute") {
+      return seenAgents.has("analytics_agent") || seenAgents.has("mapreduce_agent") || seenAgents.has("spark_agent");
+    }
+    return seenAgents.has(key);
+  };
 
   return (
     <AppLayout>
-      <div className="flex items-center justify-between mb-1">
-        <h1 className="text-2xl font-semibold">Job #{job.job_number ?? job.id}</h1>
-        <div className="flex items-center gap-3">
+      <div className="mb-4">
+        <Link href="/jobs" className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-500">
+          <ArrowLeft size={13} /> Back to Jobs Queue
+        </Link>
+      </div>
+
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Job #{job.job_number ?? job.id}
+            </h1>
+            <StatusBadge status={job.status} />
+          </div>
+          {job.prompt && (
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 italic">&ldquo;{job.prompt}&rdquo;</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            <Tag>{job.architecture === "single_agent" ? "Single-agent" : "Multi-agent"}</Tag>
+            <Tag>{job.processing_paradigm}</Tag>
+            {job.node_name && <Tag>node: {job.node_name}</Tag>}
+            <span className="text-xs font-mono text-slate-400">Progress: {job.progress}%</span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {job.result && (
+            <>
+              <button
+                onClick={handleToggleVoiceSummary}
+                disabled={!ttsSupported}
+                title={ttsSupported ? "Listen to voice summary of results" : "Speech synthesis not supported"}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border transition-colors disabled:opacity-40 ${
+                  speaking
+                    ? "bg-indigo-600 text-white border-indigo-600 animate-pulse"
+                    : "bg-white text-slate-700 border-slate-200 hover:border-indigo-500/50 hover:text-indigo-600"
+                }`}
+              >
+                {speaking ? <Square size={12} /> : <Volume2 size={13} className="text-indigo-500" />}
+                {speaking ? "Stop Voice" : "Voice Summary"}
+              </button>
+              <button
+                onClick={handleDownloadPdf}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-cyan-500/50 transition-colors"
+              >
+                <Download size={13} className="text-cyan-500" /> Export PDF
+              </button>
+            </>
+          )}
           <button
             onClick={handleRestart}
             disabled={restarting || deleting}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg disabled:opacity-50 transition-colors shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-cyan-700 dark:text-cyan-300 bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 rounded-xl disabled:opacity-50 transition-colors"
           >
-            <svg
-              className={`w-3.5 h-3.5 ${restarting ? "animate-spin" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-              />
-            </svg>
+            <RotateCw size={13} className={restarting ? "animate-spin" : ""} />
             {restarting ? "Restarting..." : "Restart Job"}
           </button>
           <button
             onClick={handleDelete}
             disabled={deleting || restarting}
-            className="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg disabled:opacity-50 transition-colors shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 rounded-xl disabled:opacity-50 transition-colors"
           >
+            <Trash2 size={13} />
             {deleting ? "Deleting..." : "Delete"}
           </button>
-          <StatusBadge status={job.status} />
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 mb-6">
-        <Tag>{job.architecture === "single_agent" ? "Single-agent" : "Multi-agent"}</Tag>
-        <Tag>{job.processing_paradigm}</Tag>
-        {job.node_name && <Tag>node: {job.node_name}</Tag>}
-        <span className="text-sm text-gray-400">Progress: {job.progress}%</span>
-        {job.prompt && (
-          <span className="text-xs text-gray-600 bg-gray-50 border border-gray-100 px-2 py-1 rounded-md">
-            Prompt: &ldquo;{job.prompt}&rdquo;
-          </span>
+
+      {/* Interactive Stage Stepper */}
+      {job.architecture === "multi_agent" && (
+        <div className="glass-card p-4 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {MULTI_AGENT_STAGES.map((st, idx) => {
+              const done = stageDone(st.key);
+              return (
+                <div
+                  key={st.key}
+                  className={`px-3 py-2.5 rounded-xl border flex items-center gap-2 text-xs font-medium transition-all ${
+                    done
+                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                      : "bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-400"
+                  }`}
+                >
+                  {done ? <CheckCircle2 size={14} className="shrink-0" /> : <CircleDot size={14} className="shrink-0" />}
+                  <span className="truncate">
+                    {idx + 1}. {st.label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {job.error_message && (
+        <div className="mb-6 text-sm text-rose-600 dark:text-rose-300 bg-rose-500/10 border border-rose-500/25 px-4 py-3 rounded-xl">
+          {job.error_message}
+        </div>
+      )}
+
+      {/* Telemetry & Engine Meta */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        {job.resource_samples.length > 0 && (
+          <div className="glass-card p-5 lg:col-span-2">
+            <h2 className="font-semibold text-sm text-slate-900 dark:text-white mb-3">
+              Simulated Resource Utilization
+            </h2>
+            <div style={{ height: 220 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={job.resource_samples}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                  <XAxis dataKey="elapsed_seconds" tickFormatter={(v) => `${v}s`} tick={{ fill: "#94a3b8", fontSize: 11 }} />
+                  <YAxis domain={[0, 100]} unit="%" tick={{ fill: "#94a3b8", fontSize: 11 }} />
+                  <Tooltip
+                    formatter={(v: number) => `${v}%`}
+                    labelFormatter={(v) => `t=${v}s`}
+                    contentStyle={{
+                      backgroundColor: "#ffffff",
+                      borderColor: "#e2e8f0",
+                      borderRadius: "12px",
+                      color: "#0f172a",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Legend />
+                  <Line type="monotone" dataKey="cpu_percent" name="CPU" stroke="#06b6d4" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="gpu_percent" name="GPU" stroke="#f59e0b" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="memory_percent" name="Memory" stroke="#10b981" strokeWidth={2} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
+
+        {engineMeta && (
+          <div className="glass-card p-5">
+            <h2 className="font-semibold text-sm text-slate-900 dark:text-white mb-3">Execution Engine</h2>
+            <div className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex justify-between py-1.5 border-b border-slate-200/70 dark:border-slate-800">
+                <span>Engine</span>
+                <span className="font-semibold text-slate-900 dark:text-white uppercase">{engineMeta.engine}</span>
+              </div>
+              {engineMeta.partitions !== undefined && (
+                <div className="flex justify-between py-1.5 border-b border-slate-200/70 dark:border-slate-800">
+                  <span>Partitions</span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-white">{engineMeta.partitions}</span>
+                </div>
+              )}
+              {engineMeta.llm_calls !== undefined && (
+                <div className="flex justify-between py-1.5 border-b border-slate-200/70 dark:border-slate-800">
+                  <span>LLM Calls</span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-white">{engineMeta.llm_calls}</span>
+                </div>
+              )}
+            </div>
+            {engineMeta.stage_timings && (
+              <div className="flex flex-wrap gap-1.5 mt-4">
+                {Object.entries(engineMeta.stage_timings).map(([stage, timing]: [string, any]) => (
+                  <span
+                    key={stage}
+                    className="text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-1 rounded-md font-mono"
+                  >
+                    {stage}: {Array.isArray(timing) ? `${timing.length} tasks` : `${timing}s`}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         )}
       </div>
 
-      {job.error_message && (
-        <div className="mb-6 text-sm text-red-600 bg-red-50 px-4 py-3 rounded-lg">{job.error_message}</div>
-      )}
-
-      {job.resource_samples.length > 0 && (
-        <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6">
-          <h2 className="font-medium mb-3">Simulated resource utilization</h2>
-          <div style={{ height: 220 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={job.resource_samples}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="elapsed_seconds" tickFormatter={(v) => `${v}s`} />
-                <YAxis domain={[0, 100]} unit="%" />
-                <Tooltip formatter={(v: number) => `${v}%`} labelFormatter={(v) => `t=${v}s`} />
-                <Legend />
-                <Line type="monotone" dataKey="cpu_percent" name="CPU" stroke="#3d63dd" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="gpu_percent" name="GPU" stroke="#e07a3f" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="memory_percent" name="Memory" stroke="#22a06b" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+      {/* Result Visualization (Interactive Chart / Table Switcher) */}
+      {chart && Array.isArray(chart.data) && chart.data.length > 0 && (
+        <div className="glass-card p-5 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-semibold text-sm text-slate-900 dark:text-white">Computed Output</h2>
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <button
+                onClick={() => setViewMode("chart")}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium ${
+                  viewMode === "chart"
+                    ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-300 shadow-sm"
+                    : "text-slate-500"
+                }`}
+              >
+                <BarChart3 size={13} /> Chart
+              </button>
+              <button
+                onClick={() => setViewMode("table")}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium ${
+                  viewMode === "table"
+                    ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-300 shadow-sm"
+                    : "text-slate-500"
+                }`}
+              >
+                <TableIcon size={13} /> Table
+              </button>
+            </div>
           </div>
-        </div>
-      )}
 
-      {engineMeta && (
-        <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6">
-          <h2 className="font-medium mb-3">Execution engine</h2>
-          <div className="text-sm text-gray-600 mb-2">
-            Engine: <span className="font-medium text-gray-800">{engineMeta.engine}</span>
-            {engineMeta.partitions !== undefined && (
-              <>
-                {" "}
-                · Partitions: <span className="font-medium text-gray-800">{engineMeta.partitions}</span>
-              </>
-            )}
-            {engineMeta.llm_calls !== undefined && (
-              <>
-                {" "}
-                · LLM calls: <span className="font-medium text-gray-800">{engineMeta.llm_calls}</span>
-              </>
-            )}
-          </div>
-          {engineMeta.stage_timings && (
-            <div className="flex flex-wrap gap-2 mt-2">
-              {Object.entries(engineMeta.stage_timings).map(([stage, timing]: [string, any]) => (
-                <span key={stage} className="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-md font-mono">
-                  {stage}: {Array.isArray(timing) ? `${timing.length} tasks` : `${timing}s`}
-                </span>
-              ))}
+          {viewMode === "chart" && chart.type === "bar" && (
+            <div style={{ height: 290 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chart.data}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                  <XAxis dataKey={Object.keys(chart.data[0])[0]} tick={{ fill: "#94a3b8", fontSize: 12 }} />
+                  <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#ffffff",
+                      borderColor: "#e2e8f0",
+                      borderRadius: "12px",
+                      color: "#0f172a",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Bar dataKey={Object.keys(chart.data[0])[1]} fill="#06b6d4" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {viewMode === "chart" && chart.type === "line" && (
+            <div style={{ height: 290 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={chart.data}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                  <XAxis dataKey={Object.keys(chart.data[0])[0]} tick={{ fill: "#94a3b8", fontSize: 11 }} />
+                  <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "#ffffff",
+                      borderColor: "#e2e8f0",
+                      borderRadius: "12px",
+                      color: "#0f172a",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Line type="monotone" dataKey={Object.keys(chart.data[0])[1]} stroke="#06b6d4" strokeWidth={2.5} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {viewMode === "table" && (
+            <div className="overflow-x-auto max-h-80">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-400">
+                    {Object.keys(chart.data[0]).map((k) => (
+                      <th key={k} className="py-2 px-3 font-semibold uppercase">
+                        {k}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800/60">
+                  {chart.data.map((row: Record<string, any>, idx: number) => (
+                    <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      {Object.values(row).map((val: any, cIdx: number) => (
+                        <td key={cIdx} className="py-2 px-3 font-mono text-slate-700 dark:text-slate-200">
+                          {String(val)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
       )}
 
-      {chart && chart.type === "bar" && Array.isArray(chart.data) && chart.data.length > 0 && (
-        <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6" style={{ height: 300 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chart.data}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey={Object.keys(chart.data[0])[0]} />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey={Object.keys(chart.data[0])[1]} fill="#3d63dd" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-
-      {chart && chart.type === "line" && Array.isArray(chart.data) && chart.data.length > 0 && (
-        <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6" style={{ height: 300 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chart.data}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey={Object.keys(chart.data[0])[0]} />
-              <YAxis />
-              <Tooltip />
-              <Line type="monotone" dataKey={Object.keys(chart.data[0])[1]} stroke="#3d63dd" strokeWidth={2} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-
+      {/* Report */}
       {job.result?.report_markdown && (
-        <div className="bg-white border border-gray-100 rounded-xl p-5 mb-6">
-          <h2 className="font-medium mb-2">Report</h2>
-          <p className="text-sm text-gray-700 whitespace-pre-wrap">{job.result.report_markdown}</p>
+        <div className="glass-card p-5 mb-6">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h2 className="font-semibold text-sm text-slate-900 dark:text-white">AI Narrative Report</h2>
+            <button
+              onClick={handleToggleVoiceSummary}
+              disabled={!ttsSupported}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors disabled:opacity-40 ${
+                speaking
+                  ? "bg-indigo-600 text-white border-indigo-600"
+                  : "bg-slate-50 text-slate-600 border-slate-200 hover:border-indigo-400 hover:text-indigo-600"
+              }`}
+            >
+              {speaking ? <Square size={11} /> : <Volume2 size={12} className="text-indigo-500" />}
+              {speaking ? "Stop Speaking" : "Listen"}
+            </button>
+          </div>
+          <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
+            {job.result.report_markdown}
+          </p>
         </div>
       )}
 
-      <div className="bg-white border border-gray-100 rounded-xl p-5">
-        <h2 className="font-medium mb-3">Agent log</h2>
-        <div className="space-y-2 font-mono text-xs">
-          {job.logs.map((l, i) => (
-            <div key={i} className="flex gap-2">
-              <span className="text-gray-400">{new Date(l.created_at).toLocaleTimeString()}</span>
-              <span className="text-brand-600 font-semibold">[{l.agent_name}]</span>
-              <span className="text-gray-700">{l.message}</span>
+      {/* Agent Log Terminal */}
+      <div className="glass-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div className="flex items-center gap-2">
+            <Terminal size={16} className="text-cyan-500" />
+            <h2 className="font-semibold text-sm text-slate-900 dark:text-white">Agent Execution Log</h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {agentNames.map((ag) => (
+              <button
+                key={ag}
+                onClick={() => setLogFilter(ag)}
+                className={`px-2 py-1 rounded-lg text-[11px] font-mono transition-colors ${
+                  logFilter === ag
+                    ? "bg-cyan-500/20 text-cyan-700 dark:text-cyan-300"
+                    : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                }`}
+              >
+                {ag}
+              </button>
+            ))}
+            <button
+              onClick={handleCopyLogs}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-cyan-500"
+            >
+              {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+              {copied ? "Copied" : "Copy"}
+            </button>
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-slate-950 text-slate-200 p-4 space-y-1.5 font-mono text-xs max-h-80 overflow-y-auto border border-slate-800">
+          {filteredLogs.map((l, i) => (
+            <div key={i} className="flex flex-wrap gap-2">
+              <span className="text-slate-500">{new Date(l.created_at).toLocaleTimeString()}</span>
+              <span className="text-cyan-400 font-semibold">[{l.agent_name}]</span>
+              <span className="text-slate-200">{l.message}</span>
             </div>
           ))}
-          {job.logs.length === 0 && <div className="text-gray-400">No logs yet.</div>}
+          {filteredLogs.length === 0 && <div className="text-slate-500">No logs yet.</div>}
         </div>
       </div>
     </AppLayout>
@@ -222,7 +503,7 @@ export default function JobDetailPage() {
 
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-xs font-medium bg-brand-50 text-brand-700 px-2 py-1 rounded-md capitalize">
+    <span className="text-xs font-medium bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25 px-2.5 py-1 rounded-lg capitalize">
       {children}
     </span>
   );

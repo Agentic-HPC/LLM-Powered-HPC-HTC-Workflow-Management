@@ -222,10 +222,10 @@ export default function DashboardPage() {
                 <YAxis allowDecimals={false} tick={{ fill: "#94a3b8", fontSize: 12 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "#1e293b",
+                    backgroundColor: "#ffffff",
+                    borderColor: "#e2e8f0",
                     borderRadius: "12px",
-                    color: "#f8fafc",
+                    color: "#0f172a",
                     fontSize: "12px",
                   }}
                 />

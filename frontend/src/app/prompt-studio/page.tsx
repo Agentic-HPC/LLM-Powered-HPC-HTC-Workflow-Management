@@ -1,10 +1,21 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Sparkles, Play, BookmarkPlus, Cpu, Layers, Eye, CheckCircle2, ArrowRight } from "lucide-react";
+import { Sparkles, Play, BookmarkPlus, Cpu, Layers, Eye, CheckCircle2, ArrowRight, Mic, MicOff } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { promptsApi, workflowsApi, jobsApi } from "@/lib/api";
+
+interface BrowserSpeechRecognition {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: any) => void) | null;
+  onerror: ((event: any) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
 
 const PROMPT_TEMPLATES = [
   { label: "Salary by Dept", prompt: "Show me average salary by department" },
@@ -24,11 +35,89 @@ function PromptStudioContent() {
   const [preview, setPreview] = useState<{ intent: any; plan: any[] } | null>(null);
   const [savingOpen, setSavingOpen] = useState(false);
   const [workflowName, setWorkflowName] = useState("");
+  const [speechSupported, setSpeechSupported] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [interimText, setInterimText] = useState("");
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const basePromptRef = useRef("");
 
   useEffect(() => {
     const prefill = searchParams.get("prompt");
     if (prefill) setPrompt(prefill);
   }, [searchParams]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    setSpeechSupported(!!SpeechRec);
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // ignore cleanup errors
+        }
+      }
+    };
+  }, []);
+
+  function toggleVoiceInput() {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      setInterimText("");
+      return;
+    }
+
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setError("Voice input is not supported in this browser. Try Chrome or Microsoft Edge.");
+      return;
+    }
+
+    setError(null);
+    basePromptRef.current = prompt.trim();
+    const recognition: BrowserSpeechRecognition = new SpeechRec();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = "en-US";
+
+    recognition.onresult = (event: any) => {
+      let finalTranscript = "";
+      let interimTranscript = "";
+      for (let i = 0; i < event.results.length; i++) {
+        const transcript = event.results[i][0]?.transcript || "";
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript + " ";
+        } else {
+          interimTranscript += transcript;
+        }
+      }
+      const prefix = basePromptRef.current ? basePromptRef.current + " " : "";
+      const combined = (prefix + finalTranscript + interimTranscript).replace(/\s+/g, " ").trimStart();
+      setPrompt(combined);
+      setInterimText(interimTranscript);
+    };
+
+    recognition.onerror = (event: any) => {
+      if (event.error === "not-allowed") {
+        setError("Microphone permission was denied. Please allow microphone access in your browser.");
+      } else if (event.error !== "aborted") {
+        setError(`Voice input error: ${event.error}`);
+      }
+      setIsListening(false);
+      setInterimText("");
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      setInterimText("");
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+    setIsListening(true);
+  }
 
   async function handleParse() {
     setError(null);
@@ -99,13 +188,43 @@ function PromptStudioContent() {
           ))}
         </div>
 
-        <textarea
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          placeholder="e.g. Show me average salary by department, and how it changed over time"
-          rows={4}
-          className="input-field mb-5"
-        />
+        <div className="relative mb-5">
+          <textarea
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            placeholder="e.g. Show me average salary by department, and how it changed over time (or click the mic to speak)"
+            rows={4}
+            className={`input-field pr-36 ${isListening ? "ring-2 ring-rose-500/40 border-rose-400" : ""}`}
+          />
+          <div className="absolute right-3 bottom-3 flex items-center gap-2">
+            {isListening && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">
+                <span className="h-2 w-2 rounded-full bg-rose-500 animate-ping" />
+                {interimText ? "Listening..." : "Speak now"}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={toggleVoiceInput}
+              disabled={!speechSupported}
+              title={
+                !speechSupported
+                  ? "Voice input requires Chrome or Microsoft Edge"
+                  : isListening
+                  ? "Stop voice input"
+                  : "Start voice input"
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all disabled:opacity-40 ${
+                isListening
+                  ? "bg-rose-600 text-white border-rose-600 shadow-sm animate-pulse"
+                  : "bg-white text-slate-700 border-slate-200 hover:border-cyan-500 hover:text-cyan-600 shadow-sm"
+              }`}
+            >
+              {isListening ? <MicOff size={14} /> : <Mic size={14} className="text-cyan-500" />}
+              {isListening ? "Stop" : "Voice"}
+            </button>
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
           <div>

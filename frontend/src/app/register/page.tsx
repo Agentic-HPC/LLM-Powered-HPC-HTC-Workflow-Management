@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Cpu, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { authApi } from "@/lib/api";
 
 export default function RegisterPage() {
@@ -10,6 +11,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -28,50 +30,76 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <form onSubmit={onSubmit} className="w-full max-w-sm bg-white p-8 rounded-xl shadow-sm border border-gray-100">
-        <h1 className="text-xl font-semibold mb-1">Create account</h1>
-        <p className="text-sm text-gray-500 mb-6">HPC/HTC AI Platform</p>
+    <div className="min-h-screen flex items-center justify-center px-4 cmd-grid-bg bg-gradient-to-br from-slate-50 via-cyan-50/40 to-indigo-50/40 text-slate-900">
+      <form
+        onSubmit={onSubmit}
+        className="w-full max-w-md bg-white/95 backdrop-blur-md p-8 rounded-2xl border border-slate-200 shadow-xl"
+      >
+        <div className="flex items-center gap-3 mb-6">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center text-white shadow-glow">
+            <Cpu size={20} />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-slate-900">Create account</h1>
+            <p className="text-xs text-slate-500">HPC/HTC AI Command Center</p>
+          </div>
+        </div>
 
-        {error && <div className="mb-4 text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{error}</div>}
+        {error && (
+          <div className="mb-4 text-sm text-rose-700 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-xl">
+            {error}
+          </div>
+        )}
 
-        <label className="block text-sm font-medium mb-1">Full name</label>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Full name</label>
         <input
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          className="w-full mb-4 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          placeholder="Lavanya"
+          className="input-field mb-4"
         />
 
-        <label className="block text-sm font-medium mb-1">Email</label>
+        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Email</label>
         <input
           type="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full mb-4 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          placeholder="you@example.com"
+          className="input-field mb-4"
         />
 
-        <label className="block text-sm font-medium mb-1">Password</label>
-        <input
-          type="password"
-          required
-          minLength={8}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full mb-6 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-        />
+        <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
+        <div className="relative mb-6">
+          <input
+            type={showPw ? "text" : "password"}
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Minimum 8 characters"
+            className="input-field pr-10"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPw((v) => !v)}
+            className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+          >
+            {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-brand-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
+          className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white py-2.5 rounded-xl text-sm font-semibold disabled:opacity-50 shadow-glow transition-all"
         >
-          {loading ? "Creating..." : "Create account"}
+          {loading ? "Creating..." : "Create account"} <ArrowRight size={15} />
         </button>
 
-        <p className="text-sm text-gray-500 mt-4 text-center">
+        <p className="text-xs text-slate-500 mt-5 text-center">
           Already have an account?{" "}
-          <Link href="/login" className="text-brand-600 font-medium">
+          <Link href="/login" className="text-cyan-600 font-semibold hover:underline">
             Sign in
           </Link>
         </p>

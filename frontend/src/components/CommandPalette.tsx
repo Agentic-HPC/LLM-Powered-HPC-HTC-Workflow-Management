@@ -147,3 +147,4 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     </div>
   );
 }
+
