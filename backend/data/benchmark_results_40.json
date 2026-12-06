@@ -36,13 +36,13 @@
     },
     "latency_wilcoxon_test": {
       "n_pairs": 40,
-      "n_non_zero_diffs": 10,
-      "w_plus": 37.5,
-      "w_minus": 17.5,
-      "statistic_W": 17.5,
-      "z_score": -1.0193,
-      "p_value": 0.30806,
-      "effect_size_rank_biserial_r": 0.3636,
+      "n_non_zero_diffs": 6,
+      "w_plus": 16.5,
+      "w_minus": 4.5,
+      "statistic_W": 4.5,
+      "z_score": -1.2579,
+      "p_value": 0.20841,
+      "effect_size_rank_biserial_r": 0.5714,
       "statistically_significant": false,
       "test_name": "Paired Wilcoxon Signed-Rank Test"
     }
@@ -56,7 +56,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 810,
-        "latency_sec": 0.001,
+        "latency_sec": 0.0002,
         "error_log": null
       },
       {
@@ -66,7 +66,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 802,
-        "latency_sec": 0.0503,
+        "latency_sec": 0.0501,
         "error_log": null
       },
       {
@@ -76,7 +76,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 786,
-        "latency_sec": 0.1503,
+        "latency_sec": 0.1501,
         "error_log": null
       },
       {
@@ -86,7 +86,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 804,
-        "latency_sec": 0.1002,
+        "latency_sec": 0.1001,
         "error_log": null
       },
       {
@@ -96,7 +96,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 776,
-        "latency_sec": 0.1504,
+        "latency_sec": 0.1501,
         "error_log": null
       },
       {
@@ -116,7 +116,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 810,
-        "latency_sec": 0.0001,
+        "latency_sec": 0.0,
         "error_log": null
       },
       {
@@ -126,7 +126,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 748,
-        "latency_sec": 0.2001,
+        "latency_sec": 0.2,
         "error_log": null
       },
       {
@@ -146,7 +146,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 770,
-        "latency_sec": 0.0003,
+        "latency_sec": 0.0001,
         "error_log": null
       },
       {
@@ -156,7 +156,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 736,
-        "latency_sec": 0.15,
+        "latency_sec": 0.1501,
         "error_log": null
       },
       {
@@ -196,7 +196,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 742,
-        "latency_sec": 0.05,
+        "latency_sec": 0.0501,
         "error_log": null
       },
       {
@@ -236,7 +236,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 768,
-        "latency_sec": 0.2001,
+        "latency_sec": 0.2,
         "error_log": null
       },
       {
@@ -458,7 +458,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 550,
-        "latency_sec": 0.0007,
+        "latency_sec": 0.0001,
         "error_log": null
       },
       {
@@ -468,7 +468,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 542,
-        "latency_sec": 0.0506,
+        "latency_sec": 0.0501,
         "error_log": null
       },
       {
@@ -478,7 +478,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 526,
-        "latency_sec": 0.1502,
+        "latency_sec": 0.1501,
         "error_log": null
       },
       {
@@ -488,7 +488,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 544,
-        "latency_sec": 0.1002,
+        "latency_sec": 0.1001,
         "error_log": null
       },
       {
@@ -498,7 +498,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 516,
-        "latency_sec": 0.1502,
+        "latency_sec": 0.1501,
         "error_log": null
       },
       {
@@ -518,7 +518,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 550,
-        "latency_sec": 0.0001,
+        "latency_sec": 0.0,
         "error_log": null
       },
       {
@@ -528,7 +528,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 488,
-        "latency_sec": 0.2001,
+        "latency_sec": 0.2,
         "error_log": null
       },
       {
@@ -578,7 +578,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 486,
-        "latency_sec": 0.15,
+        "latency_sec": 0.1501,
         "error_log": null
       },
       {
@@ -598,7 +598,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 482,
-        "latency_sec": 0.0501,
+        "latency_sec": 0.05,
         "error_log": null
       },
       {
@@ -648,7 +648,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 498,
-        "latency_sec": 0.2001,
+        "latency_sec": 0.2,
         "error_log": null
       },
       {
@@ -860,7 +860,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 720,
-        "latency_sec": 0.0004,
+        "latency_sec": 0.0001,
         "error_log": null
       },
       {
@@ -870,7 +870,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 712,
-        "latency_sec": 0.0502,
+        "latency_sec": 0.0501,
         "error_log": null
       },
       {
@@ -880,7 +880,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 696,
-        "latency_sec": 0.1502,
+        "latency_sec": 0.1501,
         "error_log": null
       },
       {
@@ -920,7 +920,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 720,
-        "latency_sec": 0.0001,
+        "latency_sec": 0.0,
         "error_log": null
       },
       {
@@ -930,7 +930,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 658,
-        "latency_sec": 0.2001,
+        "latency_sec": 0.2,
         "error_log": null
       },
       {
@@ -1000,7 +1000,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 652,
-        "latency_sec": 0.0501,
+        "latency_sec": 0.05,
         "error_log": null
       },
       {
@@ -1010,7 +1010,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 658,
-        "latency_sec": 0.2,
+        "latency_sec": 0.2001,
         "error_log": null
       },
       {
@@ -1050,7 +1050,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 668,
-        "latency_sec": 0.2001,
+        "latency_sec": 0.2,
         "error_log": null
       },
       {
