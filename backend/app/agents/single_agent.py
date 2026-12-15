@@ -54,10 +54,17 @@ class SingleAgent(BaseAgent):
 
         prompt = context["prompt"]
         datasets_meta = context.get("available_datasets", [])
+        conv_ctx = context.get("conversation_context")
 
         self.log("Single agent: interpreting request and choosing computation (1 LLM call)")
+        ctx_block = (
+            f"\nConversation context (use to resolve references like 'it', 'that', 'same dataset'):\n{conv_ctx}\n"
+            if conv_ctx
+            else ""
+        )
         decision_prompt = (
-            f"User request: {prompt}\n\nAvailable datasets: {datasets_meta}\n\n"
+            f"User request: {prompt}\n"
+            f"{ctx_block}\nAvailable datasets: {datasets_meta}\n\n"
             "Return ONLY the JSON object described in the system prompt."
         )
         decision = await llm_service.generate_json(decision_prompt, system=SYSTEM_PROMPT)

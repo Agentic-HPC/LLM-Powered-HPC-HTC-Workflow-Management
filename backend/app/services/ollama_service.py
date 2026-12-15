@@ -12,7 +12,7 @@ To use: `ollama pull llama3.1` (or whatever OLLAMA_MODEL is set to), then
 """
 import json
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -102,6 +102,44 @@ class OllamaService:
                 "Key Metrics: The query was analyzed across available data partitions "
                 "with completed pipeline stages."
             )
+
+    async def chat(
+        self,
+        messages: List[Dict[str, str]],
+        system: Optional[str] = None,
+        *,
+        num_predict: int = 512,
+    ) -> str:
+        """Send a multi-turn chat history to Ollama /api/chat and return assistant text."""
+        chat_messages: List[Dict[str, str]] = []
+        if system:
+            chat_messages.append({"role": "system", "content": system})
+        for msg in messages:
+            role = msg.get("role", "user")
+            content = msg.get("content", "")
+            if content:
+                chat_messages.append({"role": role, "content": content})
+
+        payload: Dict[str, Any] = {
+            "model": self.model,
+            "messages": chat_messages,
+            "stream": False,
+            "keep_alive": "15m",
+            "options": {
+                "temperature": self.temperature,
+                "num_predict": num_predict,
+            },
+        }
+        timeout_cfg = httpx.Timeout(self.timeout, connect=3.0)
+        try:
+            async with httpx.AsyncClient(timeout=timeout_cfg, trust_env=False) as client:
+                resp = await client.post(f"{self.base_url}/api/chat", json=payload)
+                resp.raise_for_status()
+                data = resp.json()
+                message_obj = data.get("message") or {}
+                return (message_obj.get("content") or data.get("response") or "").strip()
+        except Exception as exc:  # noqa: BLE001
+            raise OllamaConnectionError(str(exc)) from exc
 
     async def generate_json(self, prompt: str, system: Optional[str] = None) -> Dict[str, Any]:
         """

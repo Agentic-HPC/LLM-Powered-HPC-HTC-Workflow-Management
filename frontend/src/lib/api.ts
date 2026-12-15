@@ -162,3 +162,66 @@ export const hpcApi = {
   getQueueWait: (arrivalRate: number, serviceRate: number) =>
     api.get("/hpc/theory/queueing", { params: { arrival_rate: arrivalRate, service_rate: serviceRate } }),
 };
+
+// ---------- Multi-Turn Conversational Chat ----------
+export interface ChatMessage {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  metadata_json?: {
+    mode?: string;
+    topic_shifted?: boolean;
+    reused_previous_result?: boolean;
+    job_id?: number;
+    dataset?: string;
+    metrics?: any;
+    chart_data?: { type: string; data: any };
+    engine_metadata?: any;
+    hpc_tool?: string;
+    hpc_result?: any;
+    llm_source?: string;
+  } | null;
+  created_at: string;
+}
+
+export interface ConversationSummary {
+  conversation_id: string;
+  title: string;
+  active_topic?: string | null;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  summary?: string | null;
+  workflow_context?: Record<string, any> | null;
+  messages: ChatMessage[];
+}
+
+export interface ChatTurnResponse {
+  conversation_id: string;
+  title: string;
+  active_topic?: string | null;
+  topic_shifted: boolean;
+  reused_previous_result: boolean;
+  mode: string;
+  user_message: ChatMessage;
+  assistant_message: ChatMessage;
+  workflow_context?: Record<string, any> | null;
+  summary?: string | null;
+}
+
+export const chatApi = {
+  listSessions: () => api.get<ConversationSummary[]>("/chat/sessions"),
+  createSession: (title?: string) => api.post<ConversationSummary>("/chat/sessions", { title }),
+  getSession: (conversationId: string) => api.get<ConversationDetail>(`/chat/sessions/${conversationId}`),
+  deleteSession: (conversationId: string) => api.delete(`/chat/sessions/${conversationId}`),
+  sendMessage: (data: {
+    conversation_id?: string | null;
+    message: string;
+    architecture?: "multi_agent" | "single_agent";
+    processing_paradigm?: "pandas" | "mapreduce" | "spark";
+    run_workflow?: boolean | null;
+  }) => api.post<ChatTurnResponse>("/chat/messages", data),
+};

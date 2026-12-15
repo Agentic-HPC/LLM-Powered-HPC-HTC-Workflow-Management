@@ -6,3 +6,4 @@ from app.models.job_log import JobLog  # noqa: F401
 from app.models.dataset import Dataset, JobDataset  # noqa: F401
 from app.models.cluster_node import ClusterNode  # noqa: F401
 from app.models.resource_usage import ResourceUsageSample  # noqa: F401
+from app.models.conversation import Conversation, ConversationMessage  # noqa: F401

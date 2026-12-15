@@ -89,7 +89,11 @@ class Orchestrator:
         self._persist_log("orchestrator", f"Job failed: {error}")
         self._release_node()
 
-    async def run_prompt_pipeline(self, prompt: str) -> None:
+    async def run_prompt_pipeline(
+        self,
+        prompt: str,
+        conversation_context: Optional[str] = None,
+    ) -> Dict[str, Any]:
         self.job.status = JobStatus.RUNNING
         self.job.started_at = datetime.utcnow()
         self.db.commit()
@@ -104,6 +108,8 @@ class Orchestrator:
                 "available_datasets": self._available_datasets_meta(),
                 "processing_paradigm": self.job.processing_paradigm.value,
             }
+            if conversation_context:
+                context["conversation_context"] = conversation_context
 
             if self.job.architecture == JobArchitecture.SINGLE_AGENT:
                 self._persist_log("orchestrator", "Running SINGLE-AGENT architecture")
@@ -128,6 +134,7 @@ class Orchestrator:
                 context = await execution_agent.run(context)
 
             await self._finalize(context)
+            return context
         except Exception as exc:  # noqa: BLE001
             await self._fail(exc)
             raise

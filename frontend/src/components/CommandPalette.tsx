@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Search, Sparkles, Terminal, Workflow, ListChecks, Database, Server,
+  Search, Sparkles, MessageSquare, Terminal, Workflow, ListChecks, Database, Server,
   ShieldCheck, LayoutDashboard, Play, X,
 } from "lucide-react";
 import { jobsApi } from "@/lib/api";
@@ -11,6 +11,7 @@ import { jobsApi } from "@/lib/api";
 const ROUTES = [
   { href: "/dashboard", label: "Dashboard · Mission Control", icon: LayoutDashboard, hint: "Overview & live metrics" },
   { href: "/prompt-studio", label: "Prompt Studio · AI Planner", icon: Sparkles, hint: "Build & preview plans" },
+  { href: "/chat", label: "AI Chat · Multi-Turn Assistant", icon: MessageSquare, hint: "Continuous context-aware chat" },
   { href: "/hpc-schedulers", label: "HPC Schedulers · Slurm & HTCondor", icon: Terminal, hint: "Batch queues, ReAct, Benchmarks" },
   { href: "/workflows", label: "Workflows · Saved Pipelines", icon: Workflow, hint: "Replay reusable workflows" },
   { href: "/jobs", label: "Jobs · Execution Queue", icon: ListChecks, hint: "Inspect, restart, delete jobs" },
