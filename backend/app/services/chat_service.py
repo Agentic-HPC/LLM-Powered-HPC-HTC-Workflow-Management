@@ -582,7 +582,11 @@ class ConversationalChatService:
 
         intent = context.get("intent") or {}
         result_obj = job.result
-        metrics = result_obj.metrics if result_obj else context.get("analytics_result")
+        metrics = (
+            result_obj.metrics
+            if result_obj and result_obj.metrics is not None
+            else context.get("analytics_result")
+        )
         chart_data = result_obj.chart_data if result_obj else context.get("chart_data")
         report_markdown = result_obj.report_markdown if result_obj else context.get("report_markdown")
         engine_metadata = result_obj.engine_metadata if result_obj else context.get("engine_metadata")
