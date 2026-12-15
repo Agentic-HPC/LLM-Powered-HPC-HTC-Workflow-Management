@@ -329,3 +329,37 @@ def test_hpc_tool_followup_and_offline_fallback(client, auth_headers, monkeypatc
     assert h2.json()["mode"] == "hpc_tool"
     assert "parallel_fraction=0.9" in h2.json()["assistant_message"]["content"]
     assert "num_processors=64" in h2.json()["assistant_message"]["content"]
+
+
+def test_multilanguage_and_interaction_modes_metadata(client, auth_headers, chat_llm):
+    r1 = client.post(
+        "/api/v1/chat/messages",
+        json={
+            "message": "What is HPC?",
+            "language": "hi-IN",
+            "interaction_mode": "speech_to_speech",
+        },
+        headers=auth_headers,
+    )
+    assert r1.status_code == 200
+    body1 = r1.json()
+    assert body1["user_message"]["metadata_json"]["language"] == "hi-IN"
+    assert body1["user_message"]["metadata_json"]["interaction_mode"] == "speech_to_speech"
+    assert body1["assistant_message"]["metadata_json"]["language"] == "hi-IN"
+    assert body1["assistant_message"]["metadata_json"]["interaction_mode"] == "speech_to_speech"
+    assert "hi-IN" in (chat_llm[-1]["system"] or "")
+
+    r2 = client.post(
+        "/api/v1/chat/messages",
+        json={
+            "conversation_id": body1["conversation_id"],
+            "message": "What are its applications?",
+            "language": "te-IN",
+            "interaction_mode": "speech_to_text",
+        },
+        headers=auth_headers,
+    )
+    assert r2.status_code == 200
+    assert r2.json()["assistant_message"]["metadata_json"]["language"] == "te-IN"
+    assert r2.json()["assistant_message"]["metadata_json"]["interaction_mode"] == "speech_to_text"
+    assert "te-IN" in (chat_llm[-1]["system"] or "")

@@ -91,4 +91,6 @@ async def send_message(
         architecture=data.architecture,
         processing_paradigm=data.processing_paradigm,
         run_workflow=data.run_workflow,
+        language=data.language,
+        interaction_mode=data.interaction_mode,
     )

@@ -135,6 +135,8 @@ class ConversationalChatService:
         architecture: JobArchitecture = JobArchitecture.MULTI_AGENT,
         processing_paradigm: ProcessingParadigm = ProcessingParadigm.PANDAS,
         run_workflow: Optional[bool] = None,
+        language: str = "en-US",
+        interaction_mode: str = "text_to_text",
     ) -> Dict[str, Any]:
         cleaned = message.strip()
         if not cleaned:
@@ -183,7 +185,12 @@ class ConversationalChatService:
             conversation_pk=conv.id,
             role="user",
             content=cleaned,
-            metadata_json={"mode": mode, "topic_shifted": topic_shifted},
+            metadata_json={
+                "mode": mode,
+                "topic_shifted": topic_shifted,
+                "language": language,
+                "interaction_mode": interaction_mode,
+            },
         )
         db.add(user_msg)
         db.flush()
@@ -194,13 +201,15 @@ class ConversationalChatService:
             "mode": mode,
             "topic_shifted": topic_shifted,
             "reused_previous_result": False,
+            "language": language,
+            "interaction_mode": interaction_mode,
         }
 
         if mode == "previous_result_followup":
             reused_previous_result = True
             assistant_meta["reused_previous_result"] = True
             assistant_text, extra_meta = await self._answer_previous_result_followup(
-                cleaned, conv=conv, recent_messages=recent_messages
+                cleaned, conv=conv, recent_messages=recent_messages, language=language
             )
             assistant_meta.update(extra_meta)
         elif mode == "dataset_workflow":
@@ -225,6 +234,7 @@ class ConversationalChatService:
                 conv=conv,
                 recent_messages=recent_messages,
                 topic_shifted=topic_shifted,
+                language=language,
             )
             assistant_meta.update(extra_meta)
 
@@ -475,6 +485,7 @@ class ConversationalChatService:
         conv: Conversation,
         recent_messages: List[ConversationMessage],
         topic_shifted: bool,
+        language: str = "en-US",
     ) -> Tuple[str, Dict[str, Any]]:
         wf_note = ""
         if conv.workflow_context and not topic_shifted:
@@ -490,13 +501,18 @@ class ConversationalChatService:
             if topic_shifted
             else f"\nActive topic: {conv.active_topic or 'general'}"
         )
+        lang_note = (
+            f"\nResponse language: Reply naturally in the user's selected language ({language}), preserving technical terms and numbers accurately."
+            if language and not language.lower().startswith("en")
+            else ""
+        )
 
         system_prompt = (
             "You are the conversational AI assistant for the HPC/HTC AI Workflow Management Platform. "
             "Maintain continuity across turns, resolve contextual references ('it', 'this', 'that', "
             "'first application', 'previous result', etc.) accurately using the conversation history, "
             "and give clear, concise, technically accurate answers."
-            f"{topic_note}{summary_note}{wf_note}"
+            f"{topic_note}{summary_note}{wf_note}{lang_note}"
         )
         messages = self._build_llm_messages(user_message, conv, recent_messages)
 
@@ -517,12 +533,18 @@ class ConversationalChatService:
         *,
         conv: Conversation,
         recent_messages: List[ConversationMessage],
+        language: str = "en-US",
     ) -> Tuple[str, Dict[str, Any]]:
         wf_ctx = conv.workflow_context or {}
+        lang_note = (
+            f"\nResponse language: Reply in {language}."
+            if language and not language.lower().startswith("en")
+            else ""
+        )
         system_prompt = (
             "You are answering a follow-up question about a previously executed HPC/HTC workflow result. "
             "Do NOT claim you re-executed the job; answer directly from the retained workflow context and metrics below.\n"
-            f"Retained workflow context: {self._format_workflow_context_note(wf_ctx)}"
+            f"Retained workflow context: {self._format_workflow_context_note(wf_ctx)}{lang_note}"
         )
         messages = self._build_llm_messages(user_message, conv, recent_messages)
 

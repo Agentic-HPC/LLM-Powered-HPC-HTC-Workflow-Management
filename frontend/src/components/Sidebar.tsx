@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard, Sparkles, MessageSquare, Workflow, ListChecks, Database, Server,
+  LayoutDashboard, Sparkles, Workflow, ListChecks, Database, Server,
   ShieldCheck, LogOut, Terminal, Cpu,
 } from "lucide-react";
 import clsx from "clsx";
@@ -12,7 +12,6 @@ import { useAuthStore } from "@/store/auth-store";
 const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/prompt-studio", label: "Prompt Studio", icon: Sparkles },
-  { href: "/chat", label: "AI Chat", icon: MessageSquare },
   { href: "/hpc-schedulers", label: "HPC Schedulers", icon: Terminal },
   { href: "/workflows", label: "Workflows", icon: Workflow },
   { href: "/jobs", label: "Jobs", icon: ListChecks },

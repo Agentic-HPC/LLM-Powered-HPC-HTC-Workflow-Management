@@ -180,6 +180,8 @@ export interface ChatMessage {
     hpc_tool?: string;
     hpc_result?: any;
     llm_source?: string;
+    language?: string;
+    interaction_mode?: string;
   } | null;
   created_at: string;
 }
@@ -223,5 +225,7 @@ export const chatApi = {
     architecture?: "multi_agent" | "single_agent";
     processing_paradigm?: "pandas" | "mapreduce" | "spark";
     run_workflow?: boolean | null;
+    language?: string;
+    interaction_mode?: "text_to_text" | "speech_to_text" | "speech_to_speech";
   }) => api.post<ChatTurnResponse>("/chat/messages", data),
 };

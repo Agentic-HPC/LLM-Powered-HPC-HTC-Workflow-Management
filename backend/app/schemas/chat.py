@@ -16,6 +16,8 @@ class ChatMessageIn(BaseModel):
     architecture: JobArchitecture = JobArchitecture.MULTI_AGENT
     processing_paradigm: ProcessingParadigm = ProcessingParadigm.PANDAS
     run_workflow: Optional[bool] = None
+    language: str = Field(default="en-US", max_length=32)
+    interaction_mode: str = Field(default="text_to_text", max_length=32)
 
 
 class ChatMessageOut(BaseModel):
