@@ -38,11 +38,18 @@ class IntentAgent(BaseAgent):
     async def run(self, context: Dict[str, Any]) -> Dict[str, Any]:
         prompt = context["prompt"]
         datasets_meta = context.get("available_datasets", [])
+        conv_ctx = context.get("conversation_context")
 
         self.log(f"Parsing intent from prompt: {prompt!r}")
 
+        ctx_block = (
+            f"\nConversation context (use to resolve references like 'it', 'that', 'same dataset'):\n{conv_ctx}\n"
+            if conv_ctx
+            else ""
+        )
         user_prompt = (
-            f"User request: {prompt}\n\n"
+            f"User request: {prompt}\n"
+            f"{ctx_block}\n"
             f"Available datasets: {datasets_meta}\n\n"
             "Return ONLY the JSON object described in the system prompt."
         )

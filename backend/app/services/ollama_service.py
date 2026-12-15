@@ -12,7 +12,7 @@ To use: `ollama pull llama3.1` (or whatever OLLAMA_MODEL is set to), then
 """
 import json
 import re
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import httpx
 
@@ -103,6 +103,44 @@ class OllamaService:
                 "with completed pipeline stages."
             )
 
+    async def chat(
+        self,
+        messages: List[Dict[str, str]],
+        system: Optional[str] = None,
+        *,
+        num_predict: int = 512,
+    ) -> str:
+        """Send a multi-turn chat history to Ollama /api/chat and return assistant text."""
+        chat_messages: List[Dict[str, str]] = []
+        if system:
+            chat_messages.append({"role": "system", "content": system})
+        for msg in messages:
+            role = msg.get("role", "user")
+            content = msg.get("content", "")
+            if content:
+                chat_messages.append({"role": role, "content": content})
+
+        payload: Dict[str, Any] = {
+            "model": self.model,
+            "messages": chat_messages,
+            "stream": False,
+            "keep_alive": "15m",
+            "options": {
+                "temperature": self.temperature,
+                "num_predict": num_predict,
+            },
+        }
+        timeout_cfg = httpx.Timeout(self.timeout, connect=3.0)
+        try:
+            async with httpx.AsyncClient(timeout=timeout_cfg, trust_env=False) as client:
+                resp = await client.post(f"{self.base_url}/api/chat", json=payload)
+                resp.raise_for_status()
+                data = resp.json()
+                message_obj = data.get("message") or {}
+                return (message_obj.get("content") or data.get("response") or "").strip()
+        except Exception as exc:  # noqa: BLE001
+            raise OllamaConnectionError(str(exc)) from exc
+
     async def generate_json(self, prompt: str, system: Optional[str] = None) -> Dict[str, Any]:
         """
         Ask the model to respond with JSON only, then parse it. Enforce native
@@ -123,18 +161,33 @@ class OllamaService:
             )
             return self._extract_json(raw)
         except Exception:
-            # Heuristic fallback for dataset queries if local LLM is offline
-            prompt_lower = prompt.lower()
-            dataset = "weather" if "temp" in prompt_lower or "weather" in prompt_lower else "employees"
-            analysis_type = "groupby" if "by" in prompt_lower else "summary"
-            group_by = "department" if dataset == "employees" else "city"
-            target_col = "salary" if dataset == "employees" else "temperature_c"
+            # Heuristic fallback for dataset queries if local LLM is offline.
+            # Inspect only the User request section so Available datasets / prior chat text don't shadow it.
+            request_section = prompt.split("Available datasets:")[0]
+            request_only = request_section.split("Conversation context")[0].lower()
+            if "weather" in request_only or "temp" in request_only or "city" in request_only:
+                dataset = "weather"
+            elif "employee" in request_only or "salary" in request_only or "department" in request_only:
+                dataset = "employees"
+            elif "dataset=weather" in request_section.lower():
+                dataset = "weather"
+            else:
+                dataset = "employees"
+
+            analysis_type = "groupby" if "by" in request_only else "summary"
+            if "correlation" in request_only:
+                analysis_type = "correlation"
+            elif any(k in request_only for k in ("trend", "monthly", "over time", "time series")):
+                analysis_type = "timeseries"
+
+            group_by = "date" if analysis_type == "timeseries" else ("city" if dataset == "weather" else "department")
+            target_col = "temperature_c" if dataset == "weather" else "salary"
             return {
-                "goal": prompt,
+                "goal": request_only.replace("user request:", "").strip() or prompt,
                 "dataset": dataset,
                 "analysis_type": analysis_type,
                 "target_columns": [target_col],
-                "group_by": group_by if analysis_type == "groupby" else None,
+                "group_by": group_by if analysis_type in ("groupby", "timeseries") else None,
                 "output_format": "chart"
             }
 
