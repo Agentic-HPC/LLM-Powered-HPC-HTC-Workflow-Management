@@ -363,3 +363,111 @@ def test_multilanguage_and_interaction_modes_metadata(client, auth_headers, chat
     assert r2.json()["assistant_message"]["metadata_json"]["language"] == "te-IN"
     assert r2.json()["assistant_message"]["metadata_json"]["interaction_mode"] == "speech_to_text"
     assert "te-IN" in (chat_llm[-1]["system"] or "")
+
+
+def test_job_continuation_chat_session_and_followups(client, auth_headers, sample_datasets, chat_llm):
+    # Create and run a normal standalone job first
+    job_resp = client.post(
+        "/api/v1/jobs",
+        json={"prompt": "Show me average salary by department"},
+        headers=auth_headers,
+    )
+    assert job_resp.status_code == 201
+    job_id = job_resp.json()["id"]
+
+    # Another user cannot initialize a continuation chat for someone else's job
+    other_headers = _register_and_login(client, "intruder_job@example.com")
+    assert client.post(f"/api/v1/chat/jobs/{job_id}/session", headers=other_headers).status_code == 404
+
+    # Owner gets or creates persistent continuation session seeded with job results
+    s_resp = client.post(f"/api/v1/chat/jobs/{job_id}/session", headers=auth_headers)
+    assert s_resp.status_code == 200
+    session_data = s_resp.json()
+    cid = session_data["conversation_id"]
+    assert session_data["workflow_context"]["source_job_id"] == job_id
+    assert session_data["workflow_context"]["dataset"] == "employees"
+    assert session_data["workflow_context"]["metrics"]
+
+    # Repeated call returns the exact same persistent session
+    s_resp2 = client.post(f"/api/v1/chat/jobs/{job_id}/session", headers=auth_headers)
+    assert s_resp2.status_code == 200
+    assert s_resp2.json()["conversation_id"] == cid
+
+    # Follow-up question reuses job result without creating a duplicate job
+    f1 = client.post(
+        "/api/v1/chat/messages",
+        json={"conversation_id": cid, "job_id": job_id, "message": "Which department had the highest value?"},
+        headers=auth_headers,
+    )
+    assert f1.status_code == 200
+    assert f1.json()["mode"] == "previous_result_followup"
+    assert f1.json()["reused_previous_result"] is True
+    assert len(client.get("/api/v1/jobs", headers=auth_headers).json()) == 1
+
+    # Ordinal/subset follow-ups also reuse retained rows cleanly instead of creating new jobs
+    f1b = client.post(
+        "/api/v1/chat/messages",
+        json={"conversation_id": cid, "job_id": job_id, "message": "What is the lowest among these?"},
+        headers=auth_headers,
+    )
+    assert f1b.status_code == 200
+    assert f1b.json()["mode"] == "previous_result_followup"
+    assert f1b.json()["reused_previous_result"] is True
+    assert len(client.get("/api/v1/jobs", headers=auth_headers).json()) == 1
+
+    # Re-computation follow-up without repeating dataset name triggers a fresh dataset workflow preserving source_job_id
+    f2 = client.post(
+        "/api/v1/chat/messages",
+        json={"conversation_id": cid, "job_id": job_id, "message": "Now run it using Spark"},
+        headers=auth_headers,
+    )
+    assert f2.status_code == 200
+    assert f2.json()["mode"] == "dataset_workflow"
+    assert f2.json()["workflow_context"]["source_job_id"] == job_id
+    assert len(client.get("/api/v1/jobs", headers=auth_headers).json()) == 2
+
+
+def test_continuation_chat_resolves_missing_date_from_dataset(client, auth_headers, tmp_path, monkeypatch, chat_llm):
+    w_df = pd.DataFrame({
+        "weather_id": [1, 2, 3],
+        "date": ["2025-01-10", "2026-06-26", "2025-09-01"],
+        "location": ["London", "Bengaluru", "Tokyo"],
+        "temperature": [14.2, 31.6, 26.1],
+    })
+    w_df.to_csv(tmp_path / "weather.csv", index=False)
+    monkeypatch.setattr(settings, "DATASET_DIR", str(tmp_path))
+    assert client.post("/api/v1/datasets/rescan", headers=auth_headers).status_code == 200
+
+    # Simulate a legacy job whose stored output was a summary dict without row-level date
+    job_resp = client.post(
+        "/api/v1/jobs",
+        json={"prompt": "on which day there is a highest temperature on weather dataset"},
+        headers=auth_headers,
+    )
+    assert job_resp.status_code == 201
+    jid = job_resp.json()["id"]
+
+    # Force Job's stored result into summary shape to verify follow-up CSV lookup accuracy
+    from app.core.database import SessionLocal
+    from app.models.result import Result
+    db = SessionLocal()
+    try:
+        res = db.query(Result).filter(Result.job_id == jid).first()
+        res.metrics = {"row_count": 3, "numeric_summary": {"temperature": {"max": 31.6}}}
+        res.chart_data = {"type": "table", "data": res.metrics}
+        res.report_markdown = "Summary report."
+        db.commit()
+    finally:
+        db.close()
+
+    sess = client.post(f"/api/v1/chat/jobs/{jid}/session", headers=auth_headers).json()
+    reply = client.post(
+        "/api/v1/chat/messages",
+        json={"conversation_id": sess["conversation_id"], "job_id": jid, "message": "what is the date"},
+        headers=auth_headers,
+    )
+    assert reply.status_code == 200
+    body = reply.json()
+    assert body["mode"] == "previous_result_followup"
+    assert "2026-06-26" in body["assistant_message"]["content"]
+    assert "31.6" in body["assistant_message"]["content"]

@@ -37,8 +37,12 @@ _PREVIOUS_RESULT_RE = re.compile(
     r"\b(previous result|last result|prior result|earlier result|above result|"
     r"show (?:me )?(?:the )?(?:previous|last|earlier) (?:result|output|report|chart)|"
     r"what (?:did|was) (?:the )?(?:previous|last) (?:job|analysis|workflow|result)|"
-    r"highest|lowest|maximum|minimum|top|average|mean|summarize (?:that|it|the result)|"
-    r"explain (?:that|it|the result|the chart|the report)|which (?:department|city|group))\b",
+    r"what(?:'s| is)?\s+(?:the\s+)?(?:date|day|time|location|city|name|value|salary|temperature)|"
+    r"which\s+(?:date|day|month|location|city|department|group|employee)|"
+    r"highest|lowest|maximum|minimum|top|bottom|average|mean|summarize (?:that|it|the result|these)|"
+    r"explain (?:that|it|these|the result|the chart|the report)|"
+    r"among these|of these|in these|from this|from these|from the above|"
+    r"ranked|rank\s*#?\d+|1st|2nd|3rd|\d+th|fourth|fifth)\b",
     re.IGNORECASE,
 )
 
@@ -121,6 +125,100 @@ class ConversationalChatService:
         db.delete(conv)
         db.commit()
 
+    def _build_job_workflow_context(self, db: Session, job: Job) -> Tuple[Optional[str], Dict[str, Any]]:
+        """Build retained workflow_context payload from a completed Job and its Result."""
+        dataset_name: Optional[str] = None
+        for log in job.logs:
+            msg = log.message or ""
+            if "Loading dataset:" in msg:
+                dataset_name = msg.split("Loading dataset:", 1)[1].strip().split()[0].strip("'\"")
+                break
+
+        if not dataset_name and job.workflow and isinstance(job.workflow.definition, list):
+            for step in job.workflow.definition:
+                if isinstance(step, dict) and step.get("action") == "load_dataset":
+                    dataset_name = (step.get("params") or {}).get("dataset")
+                    if dataset_name:
+                        break
+
+        if not dataset_name and job.prompt:
+            lower_prompt = job.prompt.lower()
+            for ds in db.query(Dataset).all():
+                if re.search(rf"\b{re.escape(ds.name.lower())}\b", lower_prompt):
+                    dataset_name = ds.name
+                    break
+            if not dataset_name and any(k in lower_prompt for k in ("salary", "employee", "department", "bonus")):
+                dataset_name = "employees"
+            elif not dataset_name and any(k in lower_prompt for k in ("weather", "temperature", "city")):
+                dataset_name = "weather"
+
+        res = job.result
+        chart_data = res.chart_data if res else None
+        metrics = (
+            res.metrics
+            if res and res.metrics is not None
+            else (chart_data.get("data") if isinstance(chart_data, dict) else None)
+        )
+        wf_ctx: Dict[str, Any] = {
+            "source_job_id": job.id,
+            "job_id": job.id,
+            "job_status": job.status.value,
+            "prompt": job.prompt,
+            "dataset": dataset_name,
+            "metrics": metrics,
+            "chart_data": chart_data,
+            "report_markdown": res.report_markdown if res else None,
+            "engine_metadata": res.engine_metadata if res else None,
+            "architecture": job.architecture.value,
+            "processing_paradigm": job.processing_paradigm.value,
+        }
+        return dataset_name, wf_ctx
+
+    def get_or_create_job_conversation(
+        self, db: Session, user: User, job_id: int
+    ) -> Conversation:
+        """Return or initialize a persistent continuation Conversation tied to an owned job."""
+        job = db.query(Job).filter(Job.id == job_id, Job.owner_id == user.id).first()
+        if not job:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Job not found",
+            )
+
+        dataset_name, wf_ctx = self._build_job_workflow_context(db, job)
+
+        existing = (
+            db.query(Conversation)
+            .filter(Conversation.user_id == user.id)
+            .order_by(Conversation.updated_at.desc(), Conversation.id.desc())
+            .all()
+        )
+        for conv in existing:
+            cur_ctx = conv.workflow_context or {}
+            if cur_ctx.get("source_job_id") == job.id:
+                # Refresh context if job was restarted since the session was created
+                if cur_ctx.get("job_id") == job.id and cur_ctx.get("report_markdown") != wf_ctx.get("report_markdown"):
+                    conv.workflow_context = wf_ctx
+                    db.commit()
+                    db.refresh(conv)
+                return conv
+
+        prompt_preview = (job.prompt or f"Job #{job.id}").strip()
+        title = f"Job Follow-up: {prompt_preview[:48]}"
+        if len(prompt_preview) > 48:
+            title += "..."
+
+        conv = Conversation(
+            user_id=user.id,
+            title=title,
+            active_topic=f"dataset:{dataset_name}" if dataset_name else f"job:{job.id}",
+            workflow_context=wf_ctx,
+        )
+        db.add(conv)
+        db.commit()
+        db.refresh(conv)
+        return conv
+
     # ------------------------------------------------------------------
     # Main Conversational Turn Entrypoint
     # ------------------------------------------------------------------
@@ -132,6 +230,7 @@ class ConversationalChatService:
         *,
         message: str,
         conversation_id: Optional[str] = None,
+        job_id: Optional[int] = None,
         architecture: JobArchitecture = JobArchitecture.MULTI_AGENT,
         processing_paradigm: ProcessingParadigm = ProcessingParadigm.PANDAS,
         run_workflow: Optional[bool] = None,
@@ -144,6 +243,8 @@ class ConversationalChatService:
 
         if conversation_id:
             conv = self.get_owned_conversation(db, user, conversation_id)
+        elif job_id is not None:
+            conv = self.get_or_create_job_conversation(db, user, job_id)
         else:
             conv = self.create_conversation(db, user, title=self._derive_title(cleaned))
 
@@ -209,7 +310,7 @@ class ConversationalChatService:
             reused_previous_result = True
             assistant_meta["reused_previous_result"] = True
             assistant_text, extra_meta = await self._answer_previous_result_followup(
-                cleaned, conv=conv, recent_messages=recent_messages, language=language
+                cleaned, conv=conv, recent_messages=recent_messages, language=language, db=db
             )
             assistant_meta.update(extra_meta)
         elif mode == "dataset_workflow":
@@ -419,22 +520,60 @@ class ConversationalChatService:
             return "hpc_tool"
 
         # 2. Check reuse of previous workflow result BEFORE triggering a fresh execution
-        if has_prev_workflow and _PREVIOUS_RESULT_RE.search(lower) and not mentions_dataset:
-            # Ensure user isn't asking to change paradigm or column grouping
-            if not re.search(r"\b(by\s+\w+|using\s+(?:spark|mapreduce|pandas)|correlation|time\s*series|re-run|rerun)\b", lower):
+        refers_to_retained = bool(
+            re.search(
+                r"\b(among these|of these|in these|from this|from these|from the above|"
+                r"among them|of them|in them|previous|prior|earlier|last result|above|"
+                r"ranked|1st|2nd|3rd|\d+th|fourth|fifth)\b|#\d+",
+                lower,
+            )
+        )
+        wants_fresh_computation = bool(
+            re.search(
+                r"\b(using\s+(?:spark|mapreduce|pandas)|correlation|time\s*series|"
+                r"re-run|rerun|recompute|re-calculate)\b",
+                lower,
+            )
+            or (
+                not refers_to_retained
+                and re.search(r"\b(by\s+\w+|(?:top|bottom)\s+\d+|sort\s+by)\b", lower)
+            )
+        )
+        if has_prev_workflow and (_PREVIOUS_RESULT_RE.search(lower) or refers_to_retained) and not mentions_dataset:
+            if not wants_fresh_computation:
                 return "previous_result_followup"
 
         if explicit_workflow is False:
             return "conversational_qa"
 
-        # 3. Check dataset workflow execution (mentions a dataset or asks to compute/modify previous analysis)
-        if mentions_dataset and (_NEW_WORKFLOW_VERBS_RE.search(lower) or not is_conceptual_question):
+        # 3. Check dataset workflow execution (mentions a dataset or dataset column with analysis verbs)
+        known_col_terms = set()
+        for ds in datasets:
+            for col in (ds.columns or []):
+                cname = col.get("name") if isinstance(col, dict) else str(col)
+                if cname:
+                    known_col_terms.add(cname.lower())
+                    known_col_terms.add(cname.lower().replace("_", " "))
+        mentions_schema_col = any(re.search(rf"\b{re.escape(c)}s?\b", lower) for c in known_col_terms if len(c) >= 3)
+        has_analysis_phrase = bool(
+            _NEW_WORKFLOW_VERBS_RE.search(lower)
+            or re.search(
+                r"\b((?:top|bottom|first|last)\s+\d+|(?:for|in|of)\s+each(?:\s+and\s+every)?\s+\w+|"
+                r"(?:list|show)\s+(?:all\s+|the\s+)?\w+|sort(?:ed|ing)?\s+(?:by|based on)|"
+                r"highest|lowest|maximum|minimum|average|avg|mean|total|count)\b",
+                lower,
+            )
+        )
+        if (mentions_dataset or (mentions_schema_col and has_analysis_phrase)) and (has_analysis_phrase or not is_conceptual_question):
             return "dataset_workflow"
 
-        if has_prev_workflow and not topic_shifted and re.search(
+        if has_prev_workflow and (not topic_shifted or wf_ctx.get("source_job_id")) and re.search(
             r"\b(group\s+(?:it|that|this)?\s*by|using\s+(?:spark|mapreduce|pandas)|"
             r"with\s+(?:spark|mapreduce|pandas)|run\s+(?:it|that|the same)|re-run|rerun|"
-            r"correlation for (?:it|that)|trend for (?:it|that))\b",
+            r"correlation for (?:it|that)|trend for (?:it|that)|(?:top|bottom)\s+\d+|"
+            r"sort(?:ed|ing)?\s+(?:by|based on)|(?:average|highest|lowest|total|count)\s+\w+\s+(?:by|of each|per)|"
+            r"(?:for|in)\s+each(?:\s+and\s+every)?\s+\w+|"
+            r"(?:list|show)\s+(?:all\s+|the\s+)?(?:departments|locations|cities|designations|job[\s_]levels|employees|genders))\b",
             lower,
         ):
             return "dataset_workflow"
@@ -456,6 +595,46 @@ class ConversationalChatService:
         messages.append({"role": "user", "content": user_message})
         return messages
 
+    @staticmethod
+    def _compute_retained_result_facts(metrics: Any) -> Dict[str, Any]:
+        """Extract exact numbered rows and min/max/mean/rank facts for LLM grounding."""
+        if not isinstance(metrics, list) or not metrics:
+            return {}
+        sample_rows = [r for r in metrics[:25] if isinstance(r, dict)]
+        if not sample_rows:
+            return {}
+
+        keys = list(sample_rows[0].keys())
+        label_col = keys[0]
+        val_col = next(
+            (k for k in keys[1:] if isinstance(sample_rows[0].get(k), (int, float))),
+            keys[1] if len(keys) > 1 else keys[0],
+        )
+
+        numbered_lines: List[str] = []
+        numeric_entries: List[Tuple[int, Any, float]] = []
+        for idx, row in enumerate(sample_rows, start=1):
+            kv = ", ".join(f"{k}={v}" for k, v in row.items())
+            numbered_lines.append(f"{idx}. {kv}")
+            val = row.get(val_col)
+            if isinstance(val, (int, float)):
+                numeric_entries.append((idx, row.get(label_col), float(val)))
+
+        facts: Dict[str, Any] = {
+            "total_rows": len(metrics),
+            "label_col": label_col,
+            "val_col": val_col,
+            "numbered_rows": numbered_lines,
+        }
+        if numeric_entries:
+            hi = max(numeric_entries, key=lambda x: x[2])
+            lo = min(numeric_entries, key=lambda x: x[2])
+            avg = round(sum(x[2] for x in numeric_entries) / len(numeric_entries), 3)
+            facts["max_entry"] = {"rank": hi[0], "label": hi[1], "value": hi[2]}
+            facts["min_entry"] = {"rank": lo[0], "label": lo[1], "value": lo[2]}
+            facts["mean_value"] = avg
+        return facts
+
     def _format_workflow_context_note(self, wf_ctx: Optional[Dict[str, Any]]) -> str:
         if not wf_ctx:
             return "None"
@@ -468,12 +647,28 @@ class ConversationalChatService:
             parts.append(f"architecture={wf_ctx['architecture']}")
         if wf_ctx.get("processing_paradigm"):
             parts.append(f"paradigm={wf_ctx['processing_paradigm']}")
+        if wf_ctx.get("prompt"):
+            parts.append(f"original_prompt={wf_ctx['prompt']}")
         if wf_ctx.get("intent"):
             parts.append(f"intent={wf_ctx['intent']}")
-        if wf_ctx.get("metrics") is not None:
-            parts.append(f"metrics={str(wf_ctx['metrics'])[:900]}")
+        metrics = wf_ctx.get("metrics")
+        if metrics is not None:
+            facts = self._compute_retained_result_facts(metrics)
+            if facts:
+                fact_bits = [f"total_rows={facts['total_rows']}"]
+                if "max_entry" in facts:
+                    fact_bits.append(f"highest={facts['max_entry']}")
+                if "min_entry" in facts:
+                    fact_bits.append(f"lowest={facts['min_entry']}")
+                if "mean_value" in facts:
+                    fact_bits.append(f"mean={facts['mean_value']}")
+                rows_block = "\n".join(facts["numbered_rows"])[:4500]
+                parts.append(f"summary_facts=({', '.join(fact_bits)})")
+                parts.append(f"numbered_rows:\n{rows_block}")
+            else:
+                parts.append(f"metrics={str(metrics)[:2500]}")
         if wf_ctx.get("report_markdown"):
-            parts.append(f"report={wf_ctx['report_markdown'][:600]}")
+            parts.append(f"report={wf_ctx['report_markdown'][:1200]}")
         if wf_ctx.get("last_hpc_tool"):
             parts.append(f"last_hpc_tool={str(wf_ctx['last_hpc_tool'])[:500]}")
         return "; ".join(parts)
@@ -488,7 +683,7 @@ class ConversationalChatService:
         language: str = "en-US",
     ) -> Tuple[str, Dict[str, Any]]:
         wf_note = ""
-        if conv.workflow_context and not topic_shifted:
+        if conv.workflow_context and (not topic_shifted or conv.workflow_context.get("source_job_id")):
             wf_note = f"\nRecent HPC/HTC workflow context: {self._format_workflow_context_note(conv.workflow_context)}"
 
         summary_note = (
@@ -511,7 +706,7 @@ class ConversationalChatService:
             "You are the conversational AI assistant for the HPC/HTC AI Workflow Management Platform. "
             "Maintain continuity across turns, resolve contextual references ('it', 'this', 'that', "
             "'first application', 'previous result', etc.) accurately using the conversation history, "
-            "and give clear, concise, technically accurate answers."
+            "and give clear, concise, technically accurate answers. Never invent dates/names or turn row counts (like 10000) into 'day 10000'."
             f"{topic_note}{summary_note}{wf_note}{lang_note}"
         )
         messages = self._build_llm_messages(user_message, conv, recent_messages)
@@ -534,6 +729,7 @@ class ConversationalChatService:
         conv: Conversation,
         recent_messages: List[ConversationMessage],
         language: str = "en-US",
+        db: Optional[Session] = None,
     ) -> Tuple[str, Dict[str, Any]]:
         wf_ctx = conv.workflow_context or {}
         lang_note = (
@@ -543,7 +739,7 @@ class ConversationalChatService:
         )
         system_prompt = (
             "You are answering a follow-up question about a previously executed HPC/HTC workflow result. "
-            "Do NOT claim you re-executed the job; answer directly from the retained workflow context and metrics below.\n"
+            "Do NOT claim you re-executed the job. Use ONLY exact names, ranks, dates, and numbers from the retained rows and summary_facts below—never guess or invent values (never treat row_count like 10000 as a day/date).\n"
             f"Retained workflow context: {self._format_workflow_context_note(wf_ctx)}{lang_note}"
         )
         messages = self._build_llm_messages(user_message, conv, recent_messages)
@@ -556,6 +752,25 @@ class ConversationalChatService:
         }
 
         try:
+            direct = self._try_deterministic_followup_answer(user_message, wf_ctx)
+            if direct is not None:
+                direct_text, sliced_chart = direct
+                if sliced_chart is not None:
+                    meta["chart_data"] = sliced_chart
+                meta["llm_source"] = "deterministic_metrics"
+                return direct_text, meta
+
+            # If retained output is a summary dict (or lacks the asked row-level field like date/location/name),
+            # verify directly against the source CSV dataset so follow-ups never hallucinate stale report text.
+            if db is not None:
+                ds_lookup = self._try_dataset_lookup_for_followup(db, user_message, wf_ctx)
+                if ds_lookup is not None:
+                    lookup_text, lookup_chart = ds_lookup
+                    if lookup_chart is not None:
+                        meta["chart_data"] = lookup_chart
+                    meta["llm_source"] = "dataset_lookup"
+                    return lookup_text, meta
+
             reply = await llm_service.chat(messages, system=system_prompt)
             if reply:
                 meta["llm_source"] = "llm"
@@ -577,12 +792,17 @@ class ConversationalChatService:
         architecture: JobArchitecture,
         processing_paradigm: ProcessingParadigm,
     ) -> Tuple[str, Dict[str, Any]]:
-        history_lines = [f"{m.role}: {m.content[:250]}" for m in recent_messages[-4:]]
-        wf_note = self._format_workflow_context_note(conv.workflow_context)
+        wf_ctx = conv.workflow_context or {}
+        ref_line = (
+            f"Previous analysis (resolve pronouns like 'it'/'that'/'same'): {wf_ctx.get('prompt') or wf_ctx.get('intent')}\n"
+            if _REFERENCE_RE.search(user_message) and (wf_ctx.get("prompt") or wf_ctx.get("intent"))
+            else ""
+        )
         conv_ctx_text = (
             f"Active topic: {conv.active_topic or 'data_analysis'}\n"
-            f"Previous workflow context: {wf_note}\n"
-            "Recent turns:\n" + ("\n".join(history_lines) if history_lines else "None")
+            f"Active dataset (use only if the user's request omits the dataset name): {wf_ctx.get('dataset') or 'unknown'}\n"
+            f"{ref_line}"
+            "Focus strictly on the user's current request above."
         )
 
         job = Job(
@@ -613,8 +833,10 @@ class ConversationalChatService:
         report_markdown = result_obj.report_markdown if result_obj else context.get("report_markdown")
         engine_metadata = result_obj.engine_metadata if result_obj else context.get("engine_metadata")
 
+        prev_source_job_id = (conv.workflow_context or {}).get("source_job_id")
         dataset_name = intent.get("dataset") or context.get("dataset_name")
         new_wf_ctx = {
+            "source_job_id": prev_source_job_id,
             "job_id": job.id,
             "job_status": job.status.value,
             "dataset": dataset_name,
@@ -631,14 +853,20 @@ class ConversationalChatService:
         if dataset_name:
             conv.active_topic = f"dataset:{dataset_name}"
 
-        reply_parts = [report_markdown or f"Completed workflow analysis on '{dataset_name}'."]
-        if isinstance(metrics, list) and metrics:
-            preview_rows = ", ".join(str(r) for r in metrics[:4])
-            reply_parts.append(f"\n\n**Computed Output ({len(metrics)} groups):** {preview_rows}")
+        if report_markdown:
+            reply_text = (
+                f"{report_markdown}\n\n"
+                f"**Dataset:** `{dataset_name}` | **Engine:** `{processing_paradigm.value}` | **Job:** `#{job.id}`"
+            )
+        elif isinstance(metrics, list) and metrics:
+            preview_rows = "\n".join(f"- {r}" for r in metrics[:8])
+            reply_text = f"Computed **{len(metrics)}** records on `{dataset_name}`:\n\n{preview_rows}"
         elif isinstance(metrics, dict) and metrics:
-            reply_parts.append(f"\n\n**Dataset:** `{dataset_name}` | **Rows:** {metrics.get('row_count', 'N/A')}")
+            reply_text = f"Completed analysis on `{dataset_name}` (**Rows:** {metrics.get('row_count', 'N/A')})."
+        else:
+            reply_text = f"Completed workflow analysis on '{dataset_name}'."
 
-        return "\n".join(reply_parts), {
+        return reply_text, {
             "job_id": job.id,
             "dataset": dataset_name,
             "metrics": metrics,
@@ -722,6 +950,167 @@ class ConversationalChatService:
     # Context-Aware Offline Fallbacks (used only when LLM is unreachable)
     # ------------------------------------------------------------------
 
+    def _try_deterministic_followup_answer(
+        self, user_message: str, wf_ctx: Dict[str, Any]
+    ) -> Optional[Tuple[str, Optional[Dict[str, Any]]]]:
+        """Answer exact rank, slice, min/max, mean, and count questions directly from retained rows."""
+        dataset = wf_ctx.get("dataset", "the dataset")
+        job_id = wf_ctx.get("job_id")
+        metrics = wf_ctx.get("metrics")
+        if not isinstance(metrics, list) or not metrics:
+            return None
+
+        lower = user_message.lower()
+        facts = self._compute_retained_result_facts(metrics)
+        if not facts:
+            return None
+
+        def _fmt_row(r: Dict[str, Any]) -> str:
+            parts = []
+            for k, v in r.items():
+                if isinstance(v, (int, float)) and any(tok in k.lower() for tok in ("salary", "bonus", "income")):
+                    parts.append(f"{k}: **${v:,.2f}**")
+                else:
+                    parts.append(f"{k}: **{v}**")
+            return ", ".join(parts)
+
+        # 1. Exact rank / ordinal lookup (e.g. "Who is ranked 3rd?", "#5")
+        rank_m = re.search(
+            r"(?:#|rank(?:ed)?\s*#?)(\d+)\b|\b(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|sixth|6th|seventh|7th|eighth|8th|ninth|9th|tenth|10th)\b",
+            lower,
+        )
+        ordinal_map = {
+            "first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3,
+            "fourth": 4, "4th": 4, "fifth": 5, "5th": 5, "sixth": 6, "6th": 6,
+            "seventh": 7, "7th": 7, "eighth": 8, "8th": 8, "ninth": 9, "9th": 9,
+            "tenth": 10, "10th": 10,
+        }
+        is_slice_req = bool(re.search(r"\b(?:top|bottom|first|only)\s+\d+\b", lower))
+        if rank_m and not is_slice_req:
+            idx = int(rank_m.group(1)) if rank_m.group(1) else ordinal_map.get(rank_m.group(2), 0)
+            if 1 <= idx <= len(metrics) and isinstance(metrics[idx - 1], dict):
+                return f"From Job #{job_id} (`{dataset}`), rank **#{idx}** is {_fmt_row(metrics[idx - 1])}.", None
+
+        # 2. Exact top/first N slice from retained list (e.g. "List only top 5 from this")
+        slice_m = re.search(r"\b(?:only\s+|first\s+|top\s+)(\d+)\b", lower)
+        is_stat_or_lookup = bool(
+            re.search(r"\b(lowest|minimum|min|smallest|highest|maximum|max|largest|average|mean|what is|which)\b", lower)
+        )
+        if (
+            slice_m
+            and not is_stat_or_lookup
+            and any(kw in lower for kw in ("from this", "from these", "among these", "of these", "only", "first"))
+        ):
+            n_slice = max(1, min(int(slice_m.group(1)), len(metrics)))
+            sliced_rows = metrics[:n_slice]
+            lines = [f"{i}. {_fmt_row(r)}" for i, r in enumerate(sliced_rows, start=1)]
+            orig_chart = wf_ctx.get("chart_data")
+            sliced_chart = (
+                {"type": orig_chart.get("type", "bar"), "data": sliced_rows}
+                if isinstance(orig_chart, dict)
+                else None
+            )
+            return f"### Top {n_slice} Results from Job #{job_id} (`{dataset}`)\n\n" + "\n".join(lines), sliced_chart
+
+        # 3. Exact min / max / mean over retained rows (unless user asked to "explain"/"summarize")
+        is_open_summary = bool(re.search(r"\b(explain|summarize|why|interpret|takeaways|insights)\b", lower))
+        if not is_open_summary:
+            if facts.get("min_entry") and re.search(r"\b(lowest|minimum|min|smallest)\b", lower):
+                lo = facts["min_entry"]
+                row = metrics[lo["rank"] - 1]
+                return f"From Job #{job_id} (`{dataset}`), the lowest `{facts['val_col']}` is at rank **#{lo['rank']}**: {_fmt_row(row)}.", None
+            if facts.get("max_entry") and re.search(r"\b(highest|maximum|max|largest)\b", lower):
+                hi = facts["max_entry"]
+                row = metrics[hi["rank"] - 1]
+                return f"From Job #{job_id} (`{dataset}`), the highest `{facts['val_col']}` is at rank **#{hi['rank']}**: {_fmt_row(row)}.", None
+            if "mean_value" in facts and re.search(r"\b(average|mean)\b", lower):
+                return (
+                    f"Across all {facts['total_rows']} retained `{dataset}` rows from Job #{job_id}, "
+                    f"the average `{facts['val_col']}` is **{facts['mean_value']:,.3f}**.",
+                    None,
+                )
+
+        return None
+
+    def _try_dataset_lookup_for_followup(
+        self, db: Session, user_message: str, wf_ctx: Dict[str, Any]
+    ) -> Optional[Tuple[str, Optional[Dict[str, Any]]]]:
+        """Resolve exact row-level answers from the job's CSV when retained summary lacks that column."""
+        dataset_name = wf_ctx.get("dataset")
+        if not dataset_name:
+            return None
+
+        lower = user_message.lower()
+        asks_row_detail = bool(
+            re.search(
+                r"\b(?:what(?:'s| is)?\s+(?:the\s+)?(?:date|day|time|location|city|name)|"
+                r"which\s+(?:date|day|month|location|city|employee|person)|on\s+which\s+(?:day|date))\b",
+                lower,
+            )
+        )
+        if not asks_row_detail:
+            return None
+
+        # Only invoke CSV lookup if retained rows don't already contain the asked column
+        metrics = wf_ctx.get("metrics")
+        if isinstance(metrics, list) and metrics and isinstance(metrics[0], dict):
+            existing_keys = {k.lower() for k in metrics[0].keys()}
+            if ("date" in lower or "day" in lower) and "date" in existing_keys:
+                return None
+            if ("location" in lower or "city" in lower) and ({"location", "city"} & existing_keys):
+                return None
+
+        ds = db.query(Dataset).filter(Dataset.name == dataset_name).first()
+        if not ds:
+            return None
+
+        from app.agents.planning_agent import _resolve_analysis
+        from app.agents.reporting_agent import ReportingAgent
+        from app.services import analytics_service
+        from app.services.dataset_service import load_dataset_df
+
+        df = load_dataset_df(ds).dropna(how="all")
+        combined_prompt = f"{wf_ctx.get('prompt') or ''} {user_message}".strip()
+        avail = [{"name": ds.name, "columns": ds.columns}]
+        action, params = _resolve_analysis(
+            {"dataset": ds.name, "analysis_type": "top_n"},
+            raw_prompt=combined_prompt,
+            available_datasets=avail,
+        )
+
+        if action != "top_records":
+            # Default to sorting by primary metric from combined prompt
+            sort_col = "temperature" if "temperature" in df.columns else (
+                "salary" if "salary" in df.columns else None
+            )
+            label_col = "date" if ("date" in lower or "day" in lower) and "date" in df.columns else None
+            ascending = bool(re.search(r"\b(lowest|min|minimum|coldest)\b", combined_prompt.lower()))
+            rows = analytics_service.top_records(
+                df, sort_col=sort_col, label_col=label_col, ascending=ascending, limit=5
+            )
+        else:
+            rows = analytics_service.top_records(
+                df,
+                sort_col=params.get("sort_col"),
+                label_col=params.get("label_col"),
+                ascending=bool(params.get("ascending", False)),
+                limit=int(params.get("limit", 5)),
+                extra_cols=params.get("extra_cols"),
+                filters=params.get("filters"),
+            )
+
+        if not rows:
+            return None
+
+        top = rows[0]
+        detail_bits = ", ".join(f"{k}: **{v}**" for k, v in top.items())
+        formatted_list = ReportingAgent._format_ranked_report(combined_prompt, rows)
+        answer = (
+            f"From `{ds.name}` (`{len(df)}` records), the exact top match is {detail_bits}.\n\n"
+            f"{formatted_list}"
+        )
+        return answer, {"type": "bar", "data": rows}
+
     def _offline_previous_result_answer(
         self, user_message: str, wf_ctx: Dict[str, Any]
     ) -> str:
@@ -729,28 +1118,12 @@ class ConversationalChatService:
         job_id = wf_ctx.get("job_id")
         metrics = wf_ctx.get("metrics")
         report = wf_ctx.get("report_markdown")
-        lower = user_message.lower()
+
+        direct = self._try_deterministic_followup_answer(user_message, wf_ctx)
+        if direct is not None:
+            return direct[0]
 
         if isinstance(metrics, list) and metrics:
-            # Find highest/lowest if numeric values exist
-            numeric_items = []
-            for row in metrics:
-                if isinstance(row, dict):
-                    keys = list(row.keys())
-                    if len(keys) >= 2 and isinstance(row[keys[1]], (int, float)):
-                        numeric_items.append((row[keys[0]], row[keys[1]], keys[0], keys[1]))
-            if numeric_items and ("highest" in lower or "maximum" in lower or "top" in lower):
-                top = max(numeric_items, key=lambda x: x[1])
-                return (
-                    f"From the previous `{dataset}` result (Job #{job_id}), the highest `{top[3]}` "
-                    f"is **{top[0]}** at **{top[1]}**."
-                )
-            if numeric_items and ("lowest" in lower or "minimum" in lower):
-                low = min(numeric_items, key=lambda x: x[1])
-                return (
-                    f"From the previous `{dataset}` result (Job #{job_id}), the lowest `{low[3]}` "
-                    f"is **{low[0]}** at **{low[1]}**."
-                )
             rows_preview = "\n".join(f"- {row}" for row in metrics[:8])
             return (
                 f"Here is the retained result from your previous `{dataset}` workflow (Job #{job_id}):\n\n"

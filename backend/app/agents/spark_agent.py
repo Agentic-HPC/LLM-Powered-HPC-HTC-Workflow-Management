@@ -54,7 +54,7 @@ class SparkAgent(BaseAgent):
                 shuffled[k].append(v)
 
         if action == "groupby_aggregate":
-            result = MapReduceAgent._reduce_groupby(shuffled)
+            result = MapReduceAgent._reduce_groupby(shuffled, agg=params.get("agg", "mean"))
         else:
             result = MapReduceAgent._reduce_summary(shuffled)
         stage_timings["stage_2_reduceByKey"] = round(time.perf_counter() - t0, 4)

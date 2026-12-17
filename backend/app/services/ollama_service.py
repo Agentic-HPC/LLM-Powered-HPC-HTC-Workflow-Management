@@ -35,6 +35,7 @@ class OllamaService:
         self.model = model or settings.OLLAMA_MODEL
         self.timeout = timeout or settings.OLLAMA_TIMEOUT_SECONDS
         self.temperature = temperature if temperature is not None else settings.OLLAMA_TEMPERATURE
+        self._json_cache: Dict[tuple[str, str], Dict[str, Any]] = {}
 
     async def health_check(self) -> Dict[str, Any]:
         """Ping Ollama and list available local models."""
@@ -64,7 +65,8 @@ class OllamaService:
         prompt: str,
         system: Optional[str] = None,
         *,
-        num_predict: int = 280,
+        num_predict: int = 220,
+        num_ctx: int = 1024,
         json_mode: bool = False,
     ) -> str:
         """Send a single completion request to Ollama with bounded generation and warm cache."""
@@ -72,10 +74,11 @@ class OllamaService:
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "keep_alive": "15m",
+            "keep_alive": "30m",
             "options": {
                 "temperature": self.temperature,
                 "num_predict": num_predict,
+                "num_ctx": num_ctx,
             },
         }
         if system:
@@ -124,10 +127,11 @@ class OllamaService:
             "model": self.model,
             "messages": chat_messages,
             "stream": False,
-            "keep_alive": "15m",
+            "keep_alive": "30m",
             "options": {
                 "temperature": self.temperature,
-                "num_predict": num_predict,
+                "num_predict": min(num_predict, 384),
+                "num_ctx": 2048,
             },
         }
         timeout_cfg = httpx.Timeout(self.timeout, connect=3.0)
@@ -152,14 +156,23 @@ class OllamaService:
             "no commentary, no explanation before or after the JSON object."
         ).strip()
 
+        cache_key = (prompt, json_system)
+        if cache_key in self._json_cache:
+            return dict(self._json_cache[cache_key])
+
         try:
             raw = await self._post_generate(
                 prompt,
                 system=json_system,
-                num_predict=220,
+                num_predict=110,
+                num_ctx=1024,
                 json_mode=True,
             )
-            return self._extract_json(raw)
+            parsed = self._extract_json(raw)
+            if len(self._json_cache) >= 128:
+                self._json_cache.clear()
+            self._json_cache[cache_key] = dict(parsed)
+            return parsed
         except Exception:
             # Heuristic fallback for dataset queries if local LLM is offline.
             # Inspect only the User request section so Available datasets / prior chat text don't shadow it.
@@ -180,8 +193,8 @@ class OllamaService:
             elif any(k in request_only for k in ("trend", "monthly", "over time", "time series")):
                 analysis_type = "timeseries"
 
-            group_by = "date" if analysis_type == "timeseries" else ("city" if dataset == "weather" else "department")
-            target_col = "temperature_c" if dataset == "weather" else "salary"
+            group_by = "date" if analysis_type == "timeseries" else ("location" if dataset == "weather" else "department")
+            target_col = "temperature" if dataset == "weather" else "salary"
             return {
                 "goal": request_only.replace("user request:", "").strip() or prompt,
                 "dataset": dataset,

@@ -216,11 +216,15 @@ export interface ChatTurnResponse {
 
 export const chatApi = {
   listSessions: () => api.get<ConversationSummary[]>("/chat/sessions"),
-  createSession: (title?: string) => api.post<ConversationSummary>("/chat/sessions", { title }),
+  createSession: (title?: string, job_id?: number | null) =>
+    api.post<ConversationSummary>("/chat/sessions", { title, job_id }),
+  getOrCreateJobSession: (jobId: number) =>
+    api.post<ConversationDetail>(`/chat/jobs/${jobId}/session`),
   getSession: (conversationId: string) => api.get<ConversationDetail>(`/chat/sessions/${conversationId}`),
   deleteSession: (conversationId: string) => api.delete(`/chat/sessions/${conversationId}`),
   sendMessage: (data: {
     conversation_id?: string | null;
+    job_id?: number | null;
     message: string;
     architecture?: "multi_agent" | "single_agent";
     processing_paradigm?: "pandas" | "mapreduce" | "spark";

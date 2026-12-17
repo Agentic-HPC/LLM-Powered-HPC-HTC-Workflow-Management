@@ -8,10 +8,12 @@ from app.models.job import JobArchitecture, ProcessingParadigm
 
 class ConversationCreate(BaseModel):
     title: Optional[str] = Field(default=None, max_length=255)
+    job_id: Optional[int] = None
 
 
 class ChatMessageIn(BaseModel):
     conversation_id: Optional[str] = Field(default=None, max_length=64)
+    job_id: Optional[int] = None
     message: str = Field(..., min_length=1, max_length=8000)
     architecture: JobArchitecture = JobArchitecture.MULTI_AGENT
     processing_paradigm: ProcessingParadigm = ProcessingParadigm.PANDAS

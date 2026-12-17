@@ -477,7 +477,26 @@ export function exportJobAsPdf(job: JobDetail): void {
 
   if (job.result?.report_markdown) {
     blocks.push({ kind: "text", text: "AI Narrative Report", bold: true, size: 12, spaceAfter: 4 });
-    blocks.push({ kind: "text", text: job.result.report_markdown, size: 10, spaceAfter: 10 });
+    const mdLines = job.result.report_markdown.split(/\r?\n/);
+    for (const rawLine of mdLines) {
+      const cleaned = rawLine.trim().replace(/\*\*/g, "").replace(/`/g, "");
+      if (!cleaned) {
+        blocks.push({ kind: "text", text: "", size: 6 });
+        continue;
+      }
+      if (/^#{2,4}\s+/.test(cleaned)) {
+        blocks.push({
+          kind: "text",
+          text: cleaned.replace(/^#{2,4}\s+/, ""),
+          bold: true,
+          size: 11,
+          spaceAfter: 2,
+        });
+      } else {
+        blocks.push({ kind: "text", text: cleaned, size: 9.5 });
+      }
+    }
+    blocks.push({ kind: "text", text: "", spaceAfter: 8 });
   }
 
   const data = normalizedChart?.tableRows;

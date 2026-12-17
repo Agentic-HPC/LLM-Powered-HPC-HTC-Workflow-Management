@@ -23,6 +23,7 @@ export interface SeriesChart {
   rows: Record<string, any>[];
   labelKey: string;
   valueKey: string;
+  seriesKeys: string[];
   tableRows: Record<string, any>[];
 }
 
@@ -45,11 +46,17 @@ export function normalizeJobChart(result?: JobDetail["result"] | null): Normaliz
   if ((rawType === "bar" || rawType === "line" || Array.isArray(rawData)) && Array.isArray(rawData) && rawData.length > 0) {
     const keys = Object.keys(rawData[0] || {});
     if (keys.length >= 2) {
+      const numericKeys = keys.slice(1).filter((k) => {
+        const sample = rawData.find((r) => r[k] !== null && r[k] !== undefined)?.[k];
+        return typeof sample === "number";
+      });
+      const seriesKeys = numericKeys.length > 0 ? numericKeys : [keys[1]];
       return {
         kind: rawType === "line" ? "line" : "bar",
         rows: rawData,
         labelKey: keys[0],
-        valueKey: keys[1],
+        valueKey: seriesKeys[0],
+        seriesKeys: rawType === "line" ? seriesKeys : [seriesKeys[0]],
         tableRows: rawData,
       };
     }

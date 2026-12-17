@@ -25,14 +25,38 @@ def create_session(
     user: User = Depends(get_current_user),
 ):
     """Create a new isolated conversational chat session with a unique conversation_id."""
-    conv = chat_service.create_conversation(db, user, title=data.title)
+    if data.job_id is not None:
+        conv = chat_service.get_or_create_job_conversation(db, user, data.job_id)
+    else:
+        conv = chat_service.create_conversation(db, user, title=data.title)
     return {
         "conversation_id": conv.conversation_id,
         "title": conv.title,
         "active_topic": conv.active_topic,
-        "message_count": 0,
+        "message_count": len(conv.messages),
         "created_at": conv.created_at,
         "updated_at": conv.updated_at,
+    }
+
+
+@router.post("/jobs/{job_id}/session", response_model=ConversationDetailOut)
+def get_or_create_job_session(
+    job_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Get or create a persistent continuation chat session anchored to a specific completed job."""
+    conv = chat_service.get_or_create_job_conversation(db, user, job_id)
+    return {
+        "conversation_id": conv.conversation_id,
+        "title": conv.title,
+        "active_topic": conv.active_topic,
+        "message_count": len(conv.messages),
+        "created_at": conv.created_at,
+        "updated_at": conv.updated_at,
+        "summary": conv.summary,
+        "workflow_context": conv.workflow_context,
+        "messages": conv.messages,
     }
 
 
@@ -88,6 +112,7 @@ async def send_message(
         user,
         message=data.message,
         conversation_id=data.conversation_id,
+        job_id=data.job_id,
         architecture=data.architecture,
         processing_paradigm=data.processing_paradigm,
         run_workflow=data.run_workflow,

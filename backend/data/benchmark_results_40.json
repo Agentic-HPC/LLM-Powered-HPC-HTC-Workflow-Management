@@ -36,13 +36,13 @@
     },
     "latency_wilcoxon_test": {
       "n_pairs": 40,
-      "n_non_zero_diffs": 6,
-      "w_plus": 16.5,
-      "w_minus": 4.5,
-      "statistic_W": 4.5,
-      "z_score": -1.2579,
-      "p_value": 0.20841,
-      "effect_size_rank_biserial_r": 0.5714,
+      "n_non_zero_diffs": 4,
+      "w_plus": 7.0,
+      "w_minus": 3.0,
+      "statistic_W": 3.0,
+      "z_score": -0.7303,
+      "p_value": 0.46521,
+      "effect_size_rank_biserial_r": 0.4,
       "statistically_significant": false,
       "test_name": "Paired Wilcoxon Signed-Rank Test"
     }
@@ -56,7 +56,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 810,
-        "latency_sec": 0.0002,
+        "latency_sec": 0.0019,
         "error_log": null
       },
       {
@@ -106,7 +106,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 788,
-        "latency_sec": 0.2003,
+        "latency_sec": 0.2002,
         "error_log": null
       },
       {
@@ -156,7 +156,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 736,
-        "latency_sec": 0.1501,
+        "latency_sec": 0.15,
         "error_log": null
       },
       {
@@ -196,7 +196,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 742,
-        "latency_sec": 0.0501,
+        "latency_sec": 0.05,
         "error_log": null
       },
       {
@@ -206,7 +206,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 748,
-        "latency_sec": 0.2001,
+        "latency_sec": 0.2,
         "error_log": null
       },
       {
@@ -468,7 +468,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 542,
-        "latency_sec": 0.0501,
+        "latency_sec": 0.0502,
         "error_log": null
       },
       {
@@ -528,7 +528,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 488,
-        "latency_sec": 0.2,
+        "latency_sec": 0.2001,
         "error_log": null
       },
       {
@@ -578,7 +578,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 486,
-        "latency_sec": 0.1501,
+        "latency_sec": 0.15,
         "error_log": null
       },
       {
@@ -890,7 +890,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 714,
-        "latency_sec": 0.1002,
+        "latency_sec": 0.1001,
         "error_log": null
       },
       {
@@ -1010,7 +1010,7 @@
         "passed": true,
         "retries_used": 0,
         "tokens_consumed": 658,
-        "latency_sec": 0.2001,
+        "latency_sec": 0.2,
         "error_log": null
       },
       {

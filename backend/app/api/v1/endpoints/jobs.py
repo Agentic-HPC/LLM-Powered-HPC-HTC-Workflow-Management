@@ -182,7 +182,7 @@ def restart_job(
     dispatch_job(
         background_tasks,
         job=job,
-        workflow=workflow,
+        workflow=None if prompt else workflow,
         prompt=prompt,
     )
     return _assign_job_number(db, job)

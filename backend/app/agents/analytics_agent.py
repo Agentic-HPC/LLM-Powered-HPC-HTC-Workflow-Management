@@ -20,16 +20,45 @@ class AnalyticsAgent(BaseAgent):
 
         self.log(f"Running analytics action: {action} with params {params}")
 
+        filters = params.get("filters")
         if action == "summary":
-            result = analytics_service.describe_dataframe(df)
+            result = analytics_service.describe_dataframe(df, filters=filters)
         elif action == "groupby_aggregate":
             result = analytics_service.groupby_aggregate(
-                df, params["group_col"], params["value_col"]
+                df,
+                params["group_col"],
+                params["value_col"],
+                agg=params.get("agg", "mean"),
+                limit=params.get("limit"),
+                filters=filters,
             )
+        elif action == "top_records":
+            if filters:
+                context["total_matched_rows"] = len(analytics_service.apply_filters(df, filters))
+            result = analytics_service.top_records(
+                df,
+                sort_col=params.get("sort_col"),
+                label_col=params.get("label_col"),
+                ascending=bool(params.get("ascending", False)),
+                limit=int(params.get("limit", 10)),
+                extra_cols=params.get("extra_cols"),
+                per_group_col=params.get("per_group_col"),
+                filters=filters,
+            )
+            context["per_group_col"] = params.get("per_group_col")
         elif action == "time_series":
-            result = analytics_service.time_series(df, params["date_col"], params["value_col"])
+            result = analytics_service.time_series(
+                df,
+                params.get("date_col"),
+                params.get("value_col"),
+                freq=params.get("freq", "ME"),
+                group_col=params.get("group_col"),
+                filters=filters,
+            )
+            context["ts_group_col"] = params.get("group_col")
+            context["ts_value_col"] = params.get("value_col")
         elif action == "correlation_matrix":
-            result = analytics_service.correlation_matrix(df)
+            result = analytics_service.correlation_matrix(df, filters=filters)
         else:
             raise ValueError(f"Unknown analytics action: {action}")
 

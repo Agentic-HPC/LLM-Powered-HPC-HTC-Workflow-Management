@@ -1,11 +1,13 @@
 import os
-from typing import List
+from typing import Dict, List, Tuple
 
 import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.dataset import Dataset
+
+_DF_CACHE: Dict[Tuple[str, int, int], pd.DataFrame] = {}
 
 
 def scan_and_register_datasets(db: Session) -> List[Dataset]:
@@ -50,7 +52,17 @@ def load_dataset_df(dataset: Dataset) -> pd.DataFrame:
         fallback = os.path.join(settings.DATASET_DIR, os.path.basename(path))
         if os.path.exists(fallback):
             path = fallback
-    return pd.read_csv(path)
+    abs_path = os.path.abspath(path)
+    st = os.stat(abs_path)
+    cache_key = (abs_path, int(st.st_mtime_ns), int(st.st_size))
+    cached = _DF_CACHE.get(cache_key)
+    if cached is not None:
+        return cached.copy(deep=False)
+    df = pd.read_csv(abs_path)
+    if len(_DF_CACHE) >= 16:
+        _DF_CACHE.clear()
+    _DF_CACHE[cache_key] = df
+    return df.copy(deep=False)
 
 
 def ensure_default_datasets(db: Session) -> None:
@@ -80,5 +92,5 @@ def ensure_default_datasets(db: Session) -> None:
         except Exception:
             pass
 
-    if db.query(Dataset).count() == 0 and any(f.endswith(".csv") for f in os.listdir(dataset_dir)):
+    if any(f.endswith(".csv") for f in os.listdir(dataset_dir)):
         scan_and_register_datasets(db)

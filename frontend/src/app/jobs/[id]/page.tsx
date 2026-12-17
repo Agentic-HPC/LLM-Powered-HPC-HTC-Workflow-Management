@@ -13,8 +13,20 @@ import {
 import { AppLayout } from "@/components/AppLayout";
 import { jobsApi, JobDetail } from "@/lib/api";
 import { normalizeJobChart } from "@/lib/charts";
+import { JobContinuationChat } from "@/components/JobContinuationChat";
 import { exportJobAsPdf } from "@/lib/pdf";
+import { MarkdownReport } from "@/components/MarkdownReport";
 import { StatusBadge } from "@/components/StatusBadge";
+
+const LINE_SERIES_COLORS = [
+  "#06b6d4",
+  "#6366f1",
+  "#10b981",
+  "#f59e0b",
+  "#ec4899",
+  "#8b5cf6",
+  "#0ea5e9",
+];
 
 const MULTI_AGENT_STAGES = [
   { key: "intent_agent", label: "IntentAgent" },
@@ -392,24 +404,46 @@ export default function JobDetailPage() {
           )}
 
           {viewMode === "chart" && normalizedChart.kind === "line" && (
-            <div style={{ height: 290 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={normalizedChart.rows}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
-                  <XAxis dataKey={normalizedChart.labelKey} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                  <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#ffffff",
-                      borderColor: "#e2e8f0",
-                      borderRadius: "12px",
-                      color: "#0f172a",
-                      fontSize: "12px",
-                    }}
-                  />
-                  <Line type="monotone" dataKey={normalizedChart.valueKey} stroke="#06b6d4" strokeWidth={2.5} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
+            <div>
+              {normalizedChart.seriesKeys.length > LINE_SERIES_COLORS.length && (
+                <p className="text-[11px] text-slate-500 mb-2">
+                  Showing {LINE_SERIES_COLORS.length} of {normalizedChart.seriesKeys.length} series in chart &mdash; switch to{" "}
+                  <button type="button" onClick={() => setViewMode("table")} className="underline text-cyan-600 font-medium">
+                    Table view
+                  </button>{" "}
+                  or see the report below for all groups.
+                </p>
+              )}
+              <div style={{ height: 290 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={normalizedChart.rows}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" />
+                    <XAxis dataKey={normalizedChart.labelKey} minTickGap={24} tick={{ fill: "#94a3b8", fontSize: 11 }} />
+                    <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "#ffffff",
+                        borderColor: "#e2e8f0",
+                        borderRadius: "12px",
+                        color: "#0f172a",
+                        fontSize: "12px",
+                      }}
+                    />
+                    {normalizedChart.seriesKeys.length > 1 && <Legend />}
+                    {normalizedChart.seriesKeys.slice(0, LINE_SERIES_COLORS.length).map((seriesKey, idx) => (
+                      <Line
+                        key={seriesKey}
+                        type="monotone"
+                        dataKey={seriesKey}
+                        name={seriesKey === "overall_avg" ? "Overall Avg" : seriesKey}
+                        stroke={LINE_SERIES_COLORS[idx]}
+                        strokeWidth={seriesKey === "overall_avg" ? 3 : 2}
+                        dot={false}
+                      />
+                    ))}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           )}
 
@@ -561,11 +595,12 @@ export default function JobDetailPage() {
               {speaking ? "Stop Speaking" : "Listen"}
             </button>
           </div>
-          <p className="text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
-            {job.result.report_markdown}
-          </p>
+          <MarkdownReport content={job.result.report_markdown} />
         </div>
       )}
+
+      {/* Continuation Chat (available after job succeeds) */}
+      {job.status === "succeeded" && <JobContinuationChat job={job} />}
 
       {/* Agent Log Terminal */}
       <div className="glass-card p-5">
