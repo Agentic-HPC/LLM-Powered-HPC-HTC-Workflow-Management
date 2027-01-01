@@ -93,11 +93,47 @@ export interface Dataset {
 }
 
 // ---------- Auth ----------
+export interface AuthConfig {
+  google_enabled: boolean;
+  google_client_id: string | null;
+  smtp_enabled: boolean;
+  reset_expire_minutes: number;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  email?: string;
+  full_name?: string;
+}
+
+export interface ForgotPasswordResponse {
+  message: string;
+  email_sent: boolean;
+  delivery_mode: string;
+  expires_in_seconds: number;
+  dev_reset_code?: string | null;
+  dev_reset_url?: string | null;
+}
+
 export const authApi = {
+  config: () => api.get<AuthConfig>("/auth/config"),
   register: (email: string, password: string, full_name?: string) =>
     api.post<User>("/auth/register", { email, password, full_name }),
   login: (email: string, password: string) =>
-    api.post<{ access_token: string; token_type: string }>("/auth/login", { email, password }),
+    api.post<TokenResponse>("/auth/login", { email, password }),
+  googleLogin: (credential: string) =>
+    api.post<TokenResponse>("/auth/google", { credential }),
+  forgotPassword: (email: string) =>
+    api.post<ForgotPasswordResponse>("/auth/forgot-password", { email }),
+  verifyResetCode: (email: string, code: string) =>
+    api.post<{ valid: boolean; message: string }>("/auth/verify-reset-code", { email, code }),
+  resetPassword: (data: {
+    new_password: string;
+    token?: string;
+    email?: string;
+    code?: string;
+  }) => api.post<{ message: string; email?: string }>("/auth/reset-password", data),
 };
 
 // ---------- Prompts ----------
