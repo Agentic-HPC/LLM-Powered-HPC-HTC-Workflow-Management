@@ -210,8 +210,8 @@ export default function DashboardPage() {
               <h2 className="font-semibold text-sm text-slate-900 dark:text-white">Jobs by Processing Engine</h2>
               <p className="text-xs text-slate-400">Succeeded vs pending/failed executions across paradigms</p>
             </div>
-            <Link href="/hpc-schedulers" className="text-xs text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1">
-              Open Schedulers <ArrowUpRight size={13} />
+            <Link href="/jobs" className="text-xs text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1">
+              View Jobs <ArrowUpRight size={13} />
             </Link>
           </div>
           <div style={{ height: 210 }}>
@@ -229,8 +229,8 @@ export default function DashboardPage() {
                     fontSize: "12px",
                   }}
                 />
-                <Bar dataKey="succeeded" name="Succeeded" fill="#06b6d4" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="other" name="Other / Failed" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="succeeded" name="Succeeded" fill="#8A6A42" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="other" name="Other / Failed" fill="#C2A67C" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
