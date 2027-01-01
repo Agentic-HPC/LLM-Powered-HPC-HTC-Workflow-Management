@@ -91,7 +91,7 @@ function InlineResultChart({ metadata }: { metadata?: ChatMessage["metadata_json
               <Line
                 type="monotone"
                 dataKey={normalized.valueKey}
-                stroke="#06b6d4"
+                stroke="#8A6A42"
                 strokeWidth={2}
                 dot={false}
               />
@@ -102,7 +102,7 @@ function InlineResultChart({ metadata }: { metadata?: ChatMessage["metadata_json
               <XAxis dataKey={normalized.labelKey} tick={{ fontSize: 10 }} />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip />
-              <Bar dataKey={normalized.valueKey} fill="#06b6d4" radius={[6, 6, 0, 0]} />
+              <Bar dataKey={normalized.valueKey} fill="#8A6A42" radius={[6, 6, 0, 0]} />
             </BarChart>
           )}
         </ResponsiveContainer>

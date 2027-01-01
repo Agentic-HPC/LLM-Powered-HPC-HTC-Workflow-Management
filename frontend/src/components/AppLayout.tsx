@@ -79,27 +79,27 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 border-b border-[#E5D9C5] bg-[#FAF6EE]/88 backdrop-blur-md px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
-              className="md:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="md:hidden p-2 rounded-lg text-[#43392C] hover:bg-[#EFE6D6]"
             >
               <Menu size={18} />
             </button>
-            <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
-              workspace / <span className="text-slate-700 dark:text-slate-200 font-semibold">{pageTitle}</span>
+            <span className="text-xs font-mono uppercase tracking-wider text-[#786955]">
+              workspace / <span className="text-[#262018] font-semibold">{pageTitle}</span>
             </span>
           </div>
 
           <div className="flex items-center gap-2.5">
             <button
               onClick={() => setPaletteOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:border-cyan-500/50 transition-colors"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs bg-[#FFFDF9] border border-[#E5D9C5] text-[#5B4E3E] hover:border-[#8A6A42] transition-colors shadow-sm"
             >
-              <Search size={13} className="text-cyan-500" />
+              <Search size={13} className="text-[#8A6A42]" />
               <span className="hidden sm:inline">Quick Command</span>
-              <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[#F3ECE0] border border-[#E5D9C5] text-[#43392C]">
                 Ctrl+K
               </kbd>
             </button>
@@ -107,10 +107,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <div
               className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium border ${
                 llmOnline === null
-                  ? "bg-slate-100 border-slate-200 text-slate-500"
+                  ? "bg-[#F3ECE0] border-[#E5D9C5] text-[#5B4E3E]"
                   : llmOnline
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                  : "bg-amber-50 border-amber-200 text-amber-700"
+                  ? "bg-[#F1F8F3] border-[#B9DEC3] text-[#235347]"
+                  : "bg-[#FBF3E4] border-[#E6D0A7] text-[#6B5030]"
               }`}
             >
               <Activity size={13} />
