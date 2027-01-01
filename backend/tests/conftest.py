@@ -24,7 +24,10 @@ def _fresh_db():
     import app.models  # noqa: F401
     Base.metadata.create_all(bind=engine)
     yield
-    Base.metadata.drop_all(bind=engine)
+    try:
+        Base.metadata.drop_all(bind=engine)
+    finally:
+        engine.dispose()
 
 
 def override_get_db():
