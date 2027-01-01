@@ -2,26 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --cream-canvas: #FAF6EE;
+  --cream-soft: #F3ECE0;
+  --champagne-border: #E5D9C5;
+  --bronze-primary: #7A5C38;
+  --bronze-dark: #5C4428;
+  --espresso: #262018;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-cyan-500/20 selection:text-cyan-400;
+    background-color: #FAF6EE;
+    color: #262018;
+    @apply antialiased selection:bg-[#E8DCC7] selection:text-[#262018];
   }
 }
 
 .cmd-grid-bg {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-color: #FAF6EE;
+  background-image: radial-gradient(rgba(138, 106, 66, 0.11) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 
 .dark .cmd-grid-bg {
-  background-image: radial-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-color: #17120D;
+  background-image: radial-gradient(rgba(216, 197, 165, 0.12) 1px, transparent 1px);
+  background-size: 26px 26px;
 }
 
 .glass-card {
-  @apply bg-white/90 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/90 rounded-2xl shadow-sm;
+  @apply bg-[#FFFDF9]/95 dark:bg-[#262018]/90 backdrop-blur-md border border-[#E5D9C5] dark:border-[#43392C] rounded-2xl shadow-[0_6px_24px_-12px_rgba(38,32,24,0.1)];
 }
 
 .input-field {
-  @apply w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500 transition-all;
+  @apply w-full px-3.5 py-2.5 rounded-xl text-sm bg-[#FCF9F3] dark:bg-[#17120D] border border-[#E5D9C5] dark:border-[#43392C] text-[#262018] dark:text-[#F4EDE0] placeholder:text-[#9E8E76] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#8A6A42]/20 focus:border-[#8A6A42] transition-all;
 }

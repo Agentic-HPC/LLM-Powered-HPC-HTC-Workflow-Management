@@ -19,13 +19,13 @@ import { MarkdownReport } from "@/components/MarkdownReport";
 import { StatusBadge } from "@/components/StatusBadge";
 
 const LINE_SERIES_COLORS = [
-  "#06b6d4",
-  "#6366f1",
+  "#8A6A42",
+  "#C2A67C",
   "#10b981",
   "#f59e0b",
   "#ec4899",
   "#8b5cf6",
-  "#0ea5e9",
+  "#D8C5A5",
 ];
 
 const MULTI_AGENT_STAGES = [
@@ -299,7 +299,7 @@ export default function JobDetailPage() {
                     }}
                   />
                   <Legend />
-                  <Line type="monotone" dataKey="cpu_percent" name="CPU" stroke="#06b6d4" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="cpu_percent" name="CPU" stroke="#8A6A42" strokeWidth={2} dot={false} />
                   <Line type="monotone" dataKey="gpu_percent" name="GPU" stroke="#f59e0b" strokeWidth={2} dot={false} />
                   <Line type="monotone" dataKey="memory_percent" name="Memory" stroke="#10b981" strokeWidth={2} dot={false} />
                 </LineChart>
@@ -397,7 +397,7 @@ export default function JobDetailPage() {
                       fontSize: "12px",
                     }}
                   />
-                  <Bar dataKey={normalizedChart.valueKey} fill="#06b6d4" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey={normalizedChart.valueKey} fill="#8A6A42" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -514,7 +514,7 @@ export default function JobDetailPage() {
                       />
                       <Bar dataKey="correlation" radius={[6, 6, 0, 0]}>
                         {normalizedChart.barRows.map((entry, idx) => (
-                          <Cell key={idx} fill={entry.correlation >= 0 ? "#06b6d4" : "#f43f5e"} />
+                          <Cell key={idx} fill={entry.correlation >= 0 ? "#8A6A42" : "#f43f5e"} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -541,8 +541,8 @@ export default function JobDetailPage() {
                     }}
                   />
                   <Legend />
-                  <Bar dataKey="mean" name="Mean" fill="#06b6d4" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="max" name="Max" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="mean" name="Mean" fill="#8A6A42" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="max" name="Max" fill="#C2A67C" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

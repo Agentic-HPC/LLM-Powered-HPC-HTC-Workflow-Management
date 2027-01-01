@@ -52,7 +52,7 @@ function FollowupChart({ metadata }: { metadata?: ChatMessage["metadata_json"] }
             <XAxis dataKey={chart.labelKey} tick={{ fill: "#64748b", fontSize: 10 }} />
             <YAxis tick={{ fill: "#64748b", fontSize: 10 }} />
             <Tooltip contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: 10, fontSize: 11 }} />
-            <Bar dataKey={chart.valueKey} fill="#06b6d4" radius={[4, 4, 0, 0]} />
+            <Bar dataKey={chart.valueKey} fill="#8A6A42" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -68,7 +68,7 @@ function FollowupChart({ metadata }: { metadata?: ChatMessage["metadata_json"] }
             <XAxis dataKey={chart.labelKey} tick={{ fill: "#64748b", fontSize: 10 }} />
             <YAxis tick={{ fill: "#64748b", fontSize: 10 }} />
             <Tooltip contentStyle={{ backgroundColor: "#ffffff", borderColor: "#e2e8f0", borderRadius: 10, fontSize: 11 }} />
-            <Line type="monotone" dataKey={chart.valueKey} stroke="#06b6d4" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey={chart.valueKey} stroke="#8A6A42" strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

@@ -1,4 +1,5 @@
 from app.models.user import User  # noqa: F401
+from app.models.password_reset import PasswordResetToken  # noqa: F401
 from app.models.workflow import Workflow  # noqa: F401
 from app.models.job import Job, JobStatus, JobArchitecture, ProcessingParadigm  # noqa: F401
 from app.models.result import Result  # noqa: F401
